@@ -287,15 +287,15 @@ if "function ContestParticipantsPanel(" not in s:
 dashboard_start = s.index("function Dashboard(")
 dashboard_end = s.index("\nfunction StatusBadge(", dashboard_start)
 dashboard = s[dashboard_start:dashboard_end]
-param_match = re.search(r"(function Dashboard\\(\\{)([^}]*)(\\}\\s*:\\s*\\{)", dashboard)
+param_match = re.search(r"(function Dashboard\(\{)([^}]*)(\}\s*:\s*\{)", dashboard)
 if not param_match:
     raise SystemExit("Could not parse Dashboard props.")
 params = param_match.group(2)
 if "onUnregister" not in params:
-    params = re.sub(r"\\bonRegister\\b", "onRegister, onUnregister", params, count=1)
+    params = re.sub(r"\bonRegister\b", "onRegister, onUnregister", params, count=1)
     dashboard = dashboard[:param_match.start(2)] + params + dashboard[param_match.end(2):]
 if "onUnregister:" not in dashboard:
-    type_match = re.search(r"(onRegister:\\s*\\(exam:\\s*Exam\\)\\s*=>\\s*void)", dashboard)
+    type_match = re.search(r"(onRegister:\s*\(exam:\s*Exam\)\s*=>\s*void)", dashboard)
     if not type_match:
         raise SystemExit("Could not add unregister callback type to Dashboard.")
     dashboard = dashboard[:type_match.end(1)] + "; onUnregister: (exam: Exam) => void" + dashboard[type_match.end(1):]
