@@ -258,6 +258,14 @@ if APP.is_file():
     check("tagsText={adminTags}" in app and "onTagsText={setAdminTags}" in app,
           "Contest designer form is missing topic tag input.")
     check("tags: normalizedExamTags" in app,
+    check("unregister_from_exam" in app and "لغو ثبت‌نام" in app,
+          "Contest dashboard is missing the unregistration action.")
+    check("get_contest_participants" in app and "شرکت‌کنندگان" in app,
+          "Contest participant directory is missing from the public/dashboard UI.")
+    check("question.statement" in app and "question statement" not in app.lower(),
+          "Contest problem statements are not rendered in the live contest room.")
+    check("registrationMode={adminRegistrationMode}" in app and "registration_mode" in app,
+          "Contest designer is missing its registration policy selector.")
           "Contest topic tags are not persisted on create/edit.")
 
 team_migration_path = MIGRATIONS / "009_restore_four_person_teams.sql"
@@ -268,6 +276,23 @@ if team_migration_path.is_file():
           "Database invite RPC does not count existing pending invitations.")
     check("v_members + v_pending >= 4" in team_sql,
           "Database invitation trigger does not enforce the four-person capacity.")
+
+contest_builder_migration = MIGRATIONS / "012_contest_builder_options.sql"
+check(contest_builder_migration.is_file(), "Migration 012 contest builder options is missing.")
+if contest_builder_migration.is_file():
+    sql = contest_builder_migration.read_text(encoding="utf-8")
+    for required in (
+        "add column if not exists statement text",
+        "add column if not exists registration_mode text",
+        "function public.set_exam_registration_mode",
+        "function public.unregister_from_exam",
+        "function public.get_public_exam_questions",
+        "designer_create_exam_with_question_statements",
+        "designer_edit_exam_with_question_statements",
+        "create_exam_with_question_statements",
+        "edit_exam_with_question_statements",
+    ):
+        check(required in sql, f"Migration 012 is missing contest-builder contract: {required}.")
 
 migration_path = MIGRATIONS / "010_public_review_leaderboard_designers.sql"
 check(migration_path.is_file(), "Migration 010 is missing from the built source tree.")
@@ -322,7 +347,7 @@ except ImportError:
     if os.environ.get("REQUIRE_PGLAST") == "1":
         errors.append("pglast is required for SQL syntax checks but is not installed.")
 else:
-    for number in range(2, 12):
+    for number in range(2, 13):
         matches = sorted(MIGRATIONS.glob(f"{number:03d}_*.sql"))
         check(len(matches) == 1, f"Expected exactly one migration numbered {number:03d}.")
         if matches:

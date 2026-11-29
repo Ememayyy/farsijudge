@@ -37,8 +37,9 @@ https://ememayyy.github.io/farsijudge/
 8. [009_restore_four_person_teams.sql](supabase/migrations/009_restore_four_person_teams.sql) — ظرفیت چهار نفر برای هر تیم، با احتساب کاپیتان.
 9. [010_public_review_leaderboard_designers.sql](supabase/migrations/010_public_review_leaderboard_designers.sql) — مشاهدهٔ عمومی سؤال‌ها و جدول امتیازات پس از مسابقه، و نقش طراح مسابقه.
 10. [011_problem_engine_foundation.sql](supabase/migrations/011_problem_engine_foundation.sql) — پایهٔ بانک سؤال مستقل، انواع پاسخ، اتصال سؤال به مسابقه، سابمیشن‌ها، اطلاعات تکمیلی پروفایل و تنظیمات نوع/امتیازدهی مسابقه.
+11. [012_contest_builder_options.sql](supabase/migrations/012_contest_builder_options.sql) — متن مستقل برای هر سؤال، انتخاب ثبت‌نام انفرادی/تیمی و کنترل سمت دیتابیس برای رعایت انتخاب طراح.
 
-Migrationهای جدید فقط بعد از موفقیت همهٔ migrationهای قبلی اجرا شوند. Migration شمارهٔ 011 ساختار نسل جدید را به‌صورت افزایشی اضافه می‌کند و جدول‌های قدیمی را حذف یا تبدیل نمی‌کند. اجرای GitHub Pages همچنان هیچ SQLای را خودکار روی Supabase اجرا نمی‌کند.
+Migrationهای جدید فقط بعد از موفقیت همهٔ migrationهای قبلی اجرا شوند. Migrationهای 011 و 012 ساختارها و قابلیت‌های جدید را به‌صورت افزایشی اضافه می‌کنند و جدول‌های قدیمی را حذف یا تبدیل نمی‌کنند. برای تغییرات جدید مسابقه، migration شمارهٔ 012 را پس از 011 در Supabase → SQL Editor اجرا کن. اجرای GitHub Pages همچنان هیچ SQLای را خودکار روی Supabase اجرا نمی‌کند.
 
 ## مدیر کردن حساب مالک
 
