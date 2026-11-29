@@ -258,6 +258,7 @@ if APP.is_file():
     check("tagsText={adminTags}" in app and "onTagsText={setAdminTags}" in app,
           "Contest designer form is missing topic tag input.")
     check("tags: normalizedExamTags" in app,
+          "Contest topic tags are not persisted on create/edit.")
     check("unregister_from_exam" in app and "لغو ثبت‌نام" in app,
           "Contest dashboard is missing the unregistration action.")
     check("get_contest_participants" in app and "شرکت‌کنندگان" in app,
@@ -266,7 +267,6 @@ if APP.is_file():
           "Contest problem statements are not rendered in the live contest room.")
     check("registrationMode={adminRegistrationMode}" in app and "registration_mode" in app,
           "Contest designer is missing its registration policy selector.")
-          "Contest topic tags are not persisted on create/edit.")
 
 team_migration_path = MIGRATIONS / "009_restore_four_person_teams.sql"
 check(team_migration_path.is_file(), "Migration 009 is missing.")
@@ -285,7 +285,7 @@ if contest_builder_migration.is_file():
         "add column if not exists statement text",
         "add column if not exists registration_mode text",
         "function public.set_exam_registration_mode",
-        "function public.unregister_from_exam",
+        "function public.enforce_exam_registration_mode",
         "function public.get_public_exam_questions",
         "designer_create_exam_with_question_statements",
         "designer_edit_exam_with_question_statements",
