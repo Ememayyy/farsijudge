@@ -28,6 +28,8 @@ for type_name, property_line in [
     elif not match and type_name == "AdminQuestion":
         raise SystemExit("AdminQuestion type was not found; cannot safely add editable statements.")
 
+once("type RegistrationMode = 'individual' | 'team'", "type RegistrationMode = 'both' | 'individual' | 'team'", "add combined registration mode")
+
 # Load the policy with each contest and the statement with each question.
 once(
     "results_release_at,announcement,tags,created_at,created_by",
@@ -158,7 +160,20 @@ for old, new, label in [
 # Replace the registration picker with a policy-aware version.
 reg_start = s.index("function RegistrationPage(")
 reg_end = s.index("\nfunction Dashboard(", reg_start)
-registration_page = r'''function RegistrationPage({ exam, team, busy, onBack, onConfirm }: {
+registration_page = r'''function CountdownDisplay({ seconds, compact = false }: { seconds: number; compact?: boolean }) {
+  const remaining = Math.max(0, Math.floor(seconds))
+  const units = [
+    { value: Math.floor(remaining / 86400), label: 'روز' },
+    { value: Math.floor((remaining % 86400) / 3600), label: 'ساعت' },
+    { value: Math.floor((remaining % 3600) / 60), label: 'دقیقه' },
+    { value: remaining % 60, label: 'ثانیه' },
+  ]
+  return <div className={compact ? 'oj-countdown compact' : 'oj-countdown'}>
+    {units.map((unit) => <span key={unit.label}><b>{fa(unit.value)}</b><small>{unit.label}</small></span>)}
+  </div>
+}
+
+function RegistrationPage({ exam, team, busy, onBack, onConfirm }: {
   exam: Exam; team: Team | null; busy: boolean; onBack: () => void; onConfirm: (mode: RegistrationMode) => void
 }) {
   const allowIndividual = exam.registration_mode !== 'team'
@@ -272,16 +287,18 @@ if "function ContestParticipantsPanel(" not in s:
 dashboard_start = s.index("function Dashboard(")
 dashboard_end = s.index("\nfunction StatusBadge(", dashboard_start)
 dashboard = s[dashboard_start:dashboard_end]
-dashboard = dashboard.replace(
-    "onRegister, onReviewQuestions, onLeaderboard }: {",
-    "onRegister, onUnregister, onReviewQuestions, onLeaderboard }: {",
-    1
-)
-dashboard = dashboard.replace(
-    "team: Team | null; onRegister: (exam: Exam) => void",
-    "team: Team | null; onRegister: (exam: Exam) => void; onUnregister: (exam: Exam) => void",
-    1
-)
+param_match = re.search(r"(function Dashboard\\(\\{)([^}]*)(\\}\\s*:\\s*\\{)", dashboard)
+if not param_match:
+    raise SystemExit("Could not parse Dashboard props.")
+params = param_match.group(2)
+if "onUnregister" not in params:
+    params = re.sub(r"\\bonRegister\\b", "onRegister, onUnregister", params, count=1)
+    dashboard = dashboard[:param_match.start(2)] + params + dashboard[param_match.end(2):]
+if "onUnregister:" not in dashboard:
+    type_match = re.search(r"(onRegister:\\s*\\(exam:\\s*Exam\\)\\s*=>\\s*void)", dashboard)
+    if not type_match:
+        raise SystemExit("Could not add unregister callback type to Dashboard.")
+    dashboard = dashboard[:type_match.end(1)] + "; onUnregister: (exam: Exam) => void" + dashboard[type_match.end(1):]
 if "const [participantsExam, setParticipantsExam]" not in dashboard:
     hook_anchor = "  const [filter, setFilter]"
     if hook_anchor not in dashboard:
