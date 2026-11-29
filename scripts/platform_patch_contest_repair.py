@@ -112,9 +112,7 @@ if type_boundary < 0:
     raise SystemExit("Could not locate AdminPage prop type boundary.")
 if "registrationMode: RegistrationMode" not in admin[:type_boundary]:
     admin = admin[:type_boundary] + "\n  registrationMode: RegistrationMode; onRegistrationMode: (value: RegistrationMode) => void" + admin[type_boundary:]
-description_anchor = """<label className="field-label">توضیحات کوتاه <small>(اختیاری)</small><textarea value={description} onChange={(e) => onDescription(e.target.value)} placeholder="توضیحات یا دستورالعمل آزمون" rows={2} /></label>"""
-policy_ui = description_anchor + """
-          <section className="fj-registration-policy">
+policy_ui = """<section className="fj-registration-policy">
             <div><b>شیوهٔ ثبت‌نام شرکت‌کنندگان</b><span>مشخص کنید شرکت‌کنندگان با چه روشی وارد مسابقه شوند.</span></div>
             <div className="fj-registration-policy-options">
               <button type="button" className={registrationMode === 'both' ? 'selected' : ''} onClick={() => onRegistrationMode('both')}>انفرادی و تیمی</button>
@@ -122,9 +120,10 @@ policy_ui = description_anchor + """
               <button type="button" className={registrationMode === 'team' ? 'selected' : ''} onClick={() => onRegistrationMode('team')}>فقط تیمی</button>
             </div>
           </section>"""
-if description_anchor not in admin:
-    raise SystemExit("Could not locate contest description field in AdminPage.")
-admin = admin.replace(description_anchor, policy_ui, 1)
+policy_anchor = '<div className="question-admin-heading">'
+if policy_anchor not in admin:
+    raise SystemExit("Could not locate question heading for registration policy selector.")
+admin = admin.replace(policy_anchor, policy_ui + "\n          " + policy_anchor, 1)
 s = s[:admin_start] + admin + s[admin_end:]
 
 # Persist the selected policy after the secure create/edit operation.
