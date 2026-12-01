@@ -33,6 +33,10 @@ s, removed_grid_nav = grid_button.subn("", s, count=1)
 if removed_grid_nav != 1 and re.search(r'<button\b[^>]*>[\s\S]{0,300}<LayoutDashboard\b', s):
     raise SystemExit("A stale grid-icon navigation button remains; refusing to publish duplicate مسابقات links.")
 
+# Once the legacy grid-icon button is gone, its import must go too.
+if s.count("LayoutDashboard") == 1:
+    s = re.sub(r"\\bLayoutDashboard,?\\s*", "", s, count=1)
+
 
 # 2) Move the participant-count button into the contest title row, right beside
 # the contest name. Remove its former location among bookmark/calendar actions.
