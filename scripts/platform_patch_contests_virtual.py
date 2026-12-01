@@ -87,6 +87,35 @@ s = s.replace("page === 'contests' || page === 'dashboard' ? 'داشبورد'", 
 # Clean up any remaining legacy labels in breadcrumbs or back links.
 s = s.replace("داشبورد", "مسابقات")
 
+# Restore the shared statistic tile used by ProfilePage (it used to sit beside Dashboard).
+if "function StatCard(" not in s:
+    stat_component = r'''
+function StatCard(props: any) {
+  const label = props.label || props.title || props.name || ''
+  const value = props.value ?? props.count ?? props.total ?? '—'
+  const detail = props.description || props.subtitle || props.detail || props.caption || ''
+  return <div className={'stat-card oj-shared-stat ' + (props.className || '')}>
+    {props.icon && <span className="oj-shared-stat-icon">{props.icon}</span>}
+    <span className="oj-shared-stat-copy">
+      {label && <small>{label}</small>}
+      <strong>{value}</strong>
+      {detail && <em>{detail}</em>}
+    </span>
+  </div>
+}
+'''
+    status_anchor = "\nfunction StatusBadge("
+    if status_anchor not in s:
+        raise SystemExit("Shared StatusBadge insertion point for StatCard was not found.")
+    s = s.replace(status_anchor, "\n" + stat_component + status_anchor, 1)
+
+# Any remaining state comparisons or fallback values must resolve to مسابقات, never Dashboard.
+s = s.replace("page: 'dashboard'", "page: 'contests'")
+s = s.replace("return 'dashboard'", "return 'contests'")
+s = s.replace("page === 'dashboard'", "page === 'contests'")
+s = s.replace("'dashboard',", "")
+s = s.replace(" | 'dashboard'", "")
+
 # Remove the now-unused icon import where Dashboard was its only consumer.
 if s.count("LayoutDashboard") == 1:
     s = s.replace("LayoutDashboard, ", "")
