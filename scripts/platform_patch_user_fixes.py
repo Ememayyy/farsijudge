@@ -1,5 +1,4 @@
 from pathlib import Path
-import re
 
 app_path = Path("src/App.tsx")
 css_path = Path("src/style.css")
@@ -16,9 +15,11 @@ def once(old, new, label, expected=1):
 
 
 # 1) The Home page must not advertise login to an already authenticated user.
-old_sig = "function HomeIntroduction({ onLogin, onRegister }: { onLogin: () => void; onRegister: () => void }) {"
-new_sig = "function HomeIntroduction({ onLogin, onRegister, isLoggedIn }: { onLogin: () => void; onRegister: () => void; isLoggedIn: boolean }) {"
-once(old_sig, new_sig, "home introduction props")
+once(
+    "function HomeIntroduction({ onLogin, onRegister }: { onLogin: () => void; onRegister: () => void }) {",
+    "function HomeIntroduction({ onLogin, onRegister, isLoggedIn }: { onLogin: () => void; onRegister: () => void; isLoggedIn: boolean }) {",
+    "home introduction props",
+)
 once(
     '<button className="button soft" onClick={onLogin}>ورود به حساب</button>',
     '{!isLoggedIn && <button className="button soft" onClick={onLogin}>ورود به حساب</button>}',
@@ -53,6 +54,7 @@ if nav.count(tail_anchor) != 1:
 nav = nav.replace(tail_anchor, "  </div>}\n  </>\n}", 1)
 s = s[:nav_start] + nav + s[nav_end:]
 
+
 # 3) Restore contest-page access for registered users and bring back cancel registration
 # directly inside the مسابقات list, not only in the dashboard.
 dir_start = s.find("function PublicContestDirectory(")
@@ -80,29 +82,27 @@ once(
     "contest directory unregisterable set",
 )
 once(
-    "    const isRegistered = registered.has(exam.id)\n    return <article className=\\"oj-public-contest-row\\"",
-    "    const isRegistered = registered.has(exam.id)\n    const canUnregister = unregisterable.has(exam.id)\n    return <article className=\\"oj-public-contest-row\\"",
+    '    const isRegistered = registered.has(exam.id)\n    return <article className="oj-public-contest-row"',
+    '    const isRegistered = registered.has(exam.id)\n    const canUnregister = unregisterable.has(exam.id)\n    return <article className="oj-public-contest-row"',
     "contest row registration permissions",
 )
 once(
-    "{status === 'upcoming' && <button className=\\"primary\\" onClick={() => onRegister(exam)}>{isRegistered ? 'مدیریت ثبت‌نام' : 'ثبت‌نام'} <ArrowLeft size={14} /></button>}",
-    "{status === 'upcoming' && (isRegistered ? <><button className=\\"soft fj-contest-open-upcoming\\" onClick={() => onOpen(exam)}>مشاهدهٔ مسابقه <ArrowLeft size={14} /></button>{canUnregister && <button className=\\"fj-contest-unregister-action\\" onClick={() => onUnregister(exam)}>لغو ثبت‌نام</button>}</> : <button className=\\"primary\\" onClick={() => onRegister(exam)}>ثبت‌نام <ArrowLeft size={14} /></button>)}",
+    '{status === \'upcoming\' && <button className="primary" onClick={() => onRegister(exam)}>{isRegistered ? \'مدیریت ثبت‌نام\' : \'ثبت‌نام\'} <ArrowLeft size={14} /></button>}',
+    '{status === \'upcoming\' && (isRegistered ? <><button className="soft fj-contest-open-upcoming" onClick={() => onOpen(exam)}>مشاهدهٔ مسابقه <ArrowLeft size={14} /></button>{canUnregister && <button className="fj-contest-unregister-action" onClick={() => onUnregister(exam)}>لغو ثبت‌نام</button>}</> : <button className="primary" onClick={() => onRegister(exam)}>ثبت‌نام <ArrowLeft size={14} /></button>)}',
     "restore upcoming contest access and unregister controls",
 )
 once(
-    "{status === 'active' && <button className=\\"primary\\" onClick={() => onOpen(exam)}>{isRegistered ? 'ورود به مسابقه' : 'مشاهدهٔ جزئیات'} <ArrowLeft size={14} /></button>}",
-    "{status === 'active' && <button className=\\"primary fj-contest-enter-button\\" onClick={() => onOpen(exam)}>{isRegistered ? 'ورود به مسابقه' : 'مشاهدهٔ جزئیات'} <ArrowLeft size={14} /></button>}",
+    '{status === \'active\' && <button className="primary" onClick={() => onOpen(exam)}>{isRegistered ? \'ورود به مسابقه\' : \'مشاهدهٔ جزئیات\'} <ArrowLeft size={14} /></button>}',
+    '{status === \'active\' && <button className="primary fj-contest-enter-button" onClick={() => onOpen(exam)}>{isRegistered ? \'ورود به مسابقه\' : \'مشاهدهٔ جزئیات\'} <ArrowLeft size={14} /></button>}',
     "restore visible active contest entry button",
 )
 
-# Pass the restored handler to the authenticated embedded list.
 once(
     "onLogin={() => { setAuthMode('login'); setPage('auth') }} onRegister={chooseRegistration} onOpen={openExam} isLoggedIn={isLoggedIn} registeredIds={[...myRegistrations, ...myTeamRegistrations]}",
     "onLogin={() => { setAuthMode('login'); setPage('auth') }} onRegister={chooseRegistration} onOpen={openExam} onUnregister={unregisterFromExam} unregisterableIds={[...myRegistrations, ...(team?.role === 'captain' ? myTeamRegistrations : [])]} isLoggedIn={isLoggedIn} registeredIds={[...myRegistrations, ...myTeamRegistrations]}",
     "wire unregister into embedded contest directory",
 )
 
-# The guest-only list has no registrations and must still satisfy the same component API.
 guest_call = "onOpen={() => { setAuthMode('login'); setPage('auth') }}\n      isLoggedIn={false} registeredIds={[]}"
 if guest_call in s:
     s = s.replace(
@@ -129,21 +129,21 @@ team = team.replace(
     "  onRemoveMember: (userId: string) => void; onDissolveTeam: () => void\n}) {",
     1,
 )
-member_role = '<span className="role-pill">{member.role === \\'captain\\' ? \\'کاپیتان\\' : \\'عضو\\'}</span>'
+member_role = """<span className="role-pill">{member.role === 'captain' ? 'کاپیتان' : 'عضو'}</span>"""
 if team.count(member_role) != 1:
     raise SystemExit("Team member role label anchor not found exactly once.")
 team = team.replace(
     member_role,
-    member_role + "{team.role === 'captain' && member.role === 'member' && <button type=\\"button\\" className=\\"fj-team-remove-member\\" disabled={busy} onClick={() => onRemoveMember(member.user_id)}>حذف از تیم</button>}",
+    member_role + """{team.role === 'captain' && member.role === 'member' && <button type="button" className="fj-team-remove-member" disabled={busy} onClick={() => onRemoveMember(member.user_id)}>حذف از تیم</button>}""",
     1,
 )
-team_note = "{team.role === 'captain' && <p className=\\"muted small\\">هر تیم حداکثر یک کاپیتان و سه عضو دیگر دارد. پس از ثبت‌نام تیم در آزمون پیش‌رو، ترکیب اعضا تا پایان آزمون ثابت می‌ماند.</p>}"
+team_note = """{team.role === 'captain' && <p className="muted small">هر تیم حداکثر یک کاپیتان و سه عضو دیگر دارد. پس از ثبت‌نام تیم در آزمون پیش‌رو، ترکیب اعضا تا پایان آزمون ثابت می‌ماند.</p>}"""
 if team.count(team_note) != 1:
     raise SystemExit("Team captain guidance anchor not found exactly once.")
 team = team.replace(
     team_note,
     team_note + "\n"
-    "      {team.role === 'captain' && <div className=\\"fj-team-dissolve-row\\"><div><b>انحلال تیم</b><small>اعضای تیم و دعوت‌های باز حذف می‌شوند؛ سابقهٔ مسابقه‌ها و نتایج قبلی حفظ خواهد شد.</small></div><button type=\\"button\\" className=\\"fj-team-dissolve-button\\" disabled={busy} onClick={onDissolveTeam}>انحلال تیم</button></div>}",
+    """      {team.role === 'captain' && <div className="fj-team-dissolve-row"><div><b>انحلال تیم</b><small>اعضای تیم و دعوت‌های باز حذف می‌شوند؛ سابقهٔ مسابقه‌ها و نتایج قبلی حفظ خواهد شد.</small></div><button type="button" className="fj-team-dissolve-button" disabled={busy} onClick={onDissolveTeam}>انحلال تیم</button></div>}""",
     1,
 )
 s = s[:team_start] + team + s[team_end:]
@@ -242,11 +242,6 @@ css += r"""
   min-height:38px; padding:8px 13px; border:1px solid rgba(216,104,115,.32);
   border-radius:10px; color:#d86c75; background:rgba(216,104,115,.10);
   font:inherit; font-size:11px; font-weight:900; cursor:pointer;
-}
-.fj-public-registered-label {
-  display:inline-flex; align-items:center; min-height:34px; padding:7px 10px; border-radius:10px;
-  color:#229d77; background:rgba(34,157,119,.09); border:1px solid rgba(34,157,119,.24);
-  font-size:10px; font-weight:850;
 }
 .fj-contest-open-upcoming { border:1px solid var(--line) !important; }
 .fj-contest-enter-button { min-width:136px; }
