@@ -157,7 +157,14 @@ if APP.is_file():
     for route_contract in ("parseAppPath", "currentRouteUrl", "window.addEventListener('popstate', onPopState)", "window.history.pushState", "selectedParticipantsExam", "pendingRoute", "/contests/", "/leaderboard", "/participants", "/questions", "/admin", "/profile", "/team"):
         check(route_contract in app, f"Browser routing is missing route contract: {route_contract}.")
     check("page === 'dashboard' && <Dashboard" in app and "page === 'contests' && <PublicContestDirectory" in app,
-          "Dashboard and the contest directory must remain separate, addressable pages.")
+          "Legacy dashboard content and the single contests directory must both compile.")
+    check("if (parts[0] === 'dashboard') return { page: 'contests'" in app
+          and "{ page: 'dashboard', label: 'داشبورد'" not in app
+          and "onNavigate('dashboard')" not in app,
+          "Contest listing must be centralized in مسابقات, without a duplicate Dashboard navigation.")
+    check("supabase.auth.signInWithOAuth" in app and "provider: 'google'" in app
+          and "ادامه با حساب گوگل" in app,
+          "The sign-in page is missing Google OAuth.")
     check("onParticipants(exam)" in app and "page === 'participants'" in app,
           "The participant directory must be reachable as a first-class route.")
     for numeric_route_contract in ("contest_number?: number", "contestNumber: number", "exam.contest_number", "Number(item.contest_number)", "contestPath", "page: 'contests', contestNumber: null"):
