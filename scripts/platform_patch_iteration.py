@@ -87,7 +87,7 @@ directory = r'''function PublicContestDirectory({ exams, now, onLogin, onRegiste
     <header className="oj-public-header">
       <a className="oj-brand" href={import.meta.env.BASE_URL + 'home'}><span className="oj-brand-mark"><img src={import.meta.env.BASE_URL + 'fj-logo.svg'} alt="فارسی جاج" /></span><span><b>فارسی جاج</b><small>مسابقه‌ها و تمرین</small></span></a>
       <nav className="oj-public-nav"><a href={import.meta.env.BASE_URL + 'home'}>خانه</a><a className="active" href={import.meta.env.BASE_URL + 'contests'}>مسابقه‌ها</a></nav>
-      <div className="oj-public-actions"><button className="oj-login-button" onClick={onLogin}>{isLoggedIn ? 'حساب کاربری' : 'ورود'}</button>{!isLoggedIn && <button className="oj-signup-button" onClick={() => onRegister(upcoming[0] as Exam)}>ساخت حساب <ArrowLeft size={15} /></button>}</div>
+      <div className="oj-public-actions"><button className="oj-login-button" onClick={onLogin}>{isLoggedIn ? 'حساب کاربری' : 'ورود'}</button>{!isLoggedIn && <button className="oj-signup-button" onClick={onLogin}>ورود / ثبت‌نام <ArrowLeft size={15} /></button>}</div>
     </header>
     <main className="oj-public-main">
       <section id="contest-directory" className="oj-public-directory">
@@ -321,7 +321,7 @@ css += """
 css += "\n.oj-app-shell .admin-users { display:none !important; }\n"
 
 # Browser tab title follows the current section.
-page_state = re.search(r"^\\s*const \\[page, setPage\\] = useState<Page>\\([^\\n]+\\)\\s*$", s, re.M)
+page_state = re.search(r"^\s*const \[page, setPage\] = useState<Page>\([^\n]+\)\s*$", s, re.M)
 if page_state and "document.title = 'FarsiJudge - '" not in s:
     title_effect = """
   useEffect(() => {
