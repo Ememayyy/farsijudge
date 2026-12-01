@@ -187,7 +187,7 @@ if APP.is_file():
           "The browser title must show the current FarsiJudge section.")
     check("function HomeIntroduction(" in app and "fj-home-introduction" in app and "FARSI JUDGE JOURNAL" not in app,
           "The redesigned home page must include a Persian introduction.")
-    contest_match = re.search(r"function PublicContestDirectory\\(.*?(?=\\nfunction WelcomePage\\()", app, re.S)
+    contest_match = re.search(r"function PublicContestDirectory\(.*?(?=\nfunction WelcomePage\()", app, re.S)
     contest_directory = contest_match.group(0) if contest_match else ""
     check("در حال برگزاری" in contest_directory and "مسابقه‌های آینده" in contest_directory and "مسابقه‌های برگزارشده" in contest_directory and "oj-filter-tabs" not in contest_directory,
           "Contest list must use three fixed schedule partitions instead of filter tabs.")
