@@ -77,6 +77,13 @@ once(
     "const rows = (examResponse.data as Exam[]).filter((row) => row.is_virtual !== true)\n      setExams(rows)",
     "hide private virtual attempts from the normal contest collection",
 )
+# Until migration 020 is run, the optional column is absent. Reuse the pre-020 fallback
+# query rather than breaking all signed-in pages during the manual database rollout.
+once(
+    "if (examResponse.error?.message?.includes('contest_number')) {",
+    "if (examResponse.error?.message?.includes('contest_number') || examResponse.error?.message?.includes('is_virtual')) {",
+    "keep legacy exam query compatible before virtual-contest migration",
+)
 
 # The latest PublicContestDirectory is shared by guests and authenticated users.
 dir_start = s.find("function PublicContestDirectory(")
@@ -257,8 +264,8 @@ elif "className=\"fj-virtual-action\"" not in directory:
     raise SystemExit("Ended contest action anchor was not found.")
 
 # Show the user's scheduled/running/completed private attempts separately from public contests.
-virtual_section_anchor = "      </div>\n    </section>\n    </main>"
-virtual_section = r'''      </div>
+virtual_section_anchor = "      </section>\n    </main>"
+virtual_section = r'''      </section>
       {isLoggedIn && virtualSessions.length > 0 && <section className="fj-virtual-sessions">
         <header><div><span>PRIVATE PRACTICE</span><h2>شبیه‌سازی‌های من</h2><p>این تلاش‌ها خصوصی‌اند و در رتبه‌بندی مسابقهٔ اصلی ثبت نمی‌شوند.</p></div><b>{fa(virtualSessions.length)} شبیه‌سازی</b></header>
         <div className="fj-virtual-session-list">{virtualSessions.map((item) => {
@@ -299,7 +306,10 @@ modal = r'''
   </div>}
 '''
 if "fj-virtual-modal-backdrop" not in directory:
-    directory = directory[:directory_end] + "\n" + modal + directory[directory_end:]
+    root_close = directory.rfind("  </div>\\n}")
+    if root_close < 0:
+        raise SystemExit("Could not locate the directory root closing element for the schedule dialog.")
+    directory = directory[:root_close] + "\n" + modal + directory[root_close:]
 
 s = s[:dir_start] + directory + s[dir_end:]
 
@@ -315,12 +325,26 @@ for match in matches:
     if "savedContestIds=" not in block:
         block = block[:-2] + " savedContestIds={savedContestIds} onToggleSaved={toggleSavedContest} onAddToCalendar={addContestToCalendar} />"
         updated_calls += 1
+    else:
+        if "onToggleSaved=" not in block:
+            block = block[:-2] + " onToggleSaved={toggleSavedContest} />"
+        if "onAddToCalendar=" not in block:
+            block = block[:-2] + " onAddToCalendar={addContestToCalendar} />"
     chunks.append(block)
     cursor = match.end()
 chunks.append(s[cursor:])
 s = "".join(chunks)
-if updated_calls < 1:
-    raise SystemExit("No contest directory call site was updated with bookmark/calendar actions.")
+if "onToggleSaved={toggleSavedContest}" not in s or "onAddToCalendar={addContestToCalendar}" not in s:
+    raise SystemExit("Contest directory call sites are missing bookmark/calendar actions.")
+
+# A virtual exam is registered as an individual competitor. Update the caller's state
+# before navigation so the existing ExamPage immediately recognizes the private registration.
+if "onOpen={openExam}" in s:
+    once(
+        "onOpen={openExam}",
+        "onOpen={(exam) => { if (exam.is_virtual) setMyRegistrations((current) => current.includes(exam.id) ? current : [...current, exam.id]); openExam(exam) }}",
+        "recognize newly created virtual registration",
+    )
 
 # Include the virtual flag in owner-side fetches, but retain compatibility before Migration 020 is run.
 # The primary query is upgraded above; older fallback selects intentionally omit the new column.
