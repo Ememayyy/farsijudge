@@ -120,11 +120,11 @@ if team_start < 0 or team_end < 0:
 team = s[team_start:team_end]
 # Extend the actual TeamPage signature without discarding existing callbacks such as onLeave.
 sig_args_end = team.find("}: {", 0)
-sig_type_end = team.find("}) {", sig_args_end + 3) if sig_args_end >= 0 else -1
+sig_type_end = team.find("}) {", sig_args_end + 4) if sig_args_end >= 0 else -1
 if sig_args_end < 0 or sig_type_end < 0:
     raise SystemExit("Could not parse TeamPage props signature.")
 args_block = team[:sig_args_end]
-type_block = team[sig_args_end + 3:sig_type_end]
+type_block = team[sig_args_end + 4:sig_type_end]
 if "onRemoveMember" not in args_block:
     if "onRespond" not in args_block:
         raise SystemExit("Could not locate TeamPage callback destructuring.")
