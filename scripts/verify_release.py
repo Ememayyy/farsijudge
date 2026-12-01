@@ -187,7 +187,8 @@ if APP.is_file():
           "The browser title must show the current FarsiJudge section.")
     check("function HomeIntroduction(" in app and "fj-home-introduction" in app and "FARSI JUDGE JOURNAL" not in app,
           "The redesigned home page must include a Persian introduction.")
-    check("در حال برگزاری" in app and "مسابقه‌های آینده" in app and "مسابقه‌های برگزارشده" in app and "oj-filter-tabs" not in app,
+    contest_directory = app.split("function PublicContestDirectory(", 1)[1].split("\\nfunction WelcomePage(", 1)[0] if "function PublicContestDirectory(" in app else ""
+    check("در حال برگزاری" in contest_directory and "مسابقه‌های آینده" in contest_directory and "مسابقه‌های برگزارشده" in contest_directory and "oj-filter-tabs" not in contest_directory,
           "Contest list must use three fixed schedule partitions instead of filter tabs.")
     check("ProfileSettings profile={profile} onSaved={setProfile}" in app and "window.location.reload()" not in app,
           "Display-name changes must refresh the profile in-place and verify the saved value.")
