@@ -148,7 +148,7 @@ if APP.is_file():
           "Team invitation UI still ignores pending invitations.")
     check("onSetRole(p.id, 'designer')" in app, "Administrator UI is missing the control to assign designer role.")
     check("طراح مسابقه" in app, "Designer role label is missing from the administrator UI.")
-    check("setPage((current) => current === 'auth' ? 'dashboard' : current)" in app,
+    check("setPage((current) => current === 'auth' ? 'home' : current)" in app,
           "Auth listener must not reset the current route when a session is refreshed.")
     check("setSelectedPublicExam" in app and "page === 'public-questions'" in app and "page === 'leaderboard'" in app,
           "Public review pages must use the top-level route state.")
@@ -168,12 +168,25 @@ if APP.is_file():
           "The graphical countdown component or its styles are missing.")
     check("FJ UX FRIENDLY FINISH v1" in full_redesign_css,
           "The final user-friendly interaction layer is missing.")
-    check("parts.length === 0) return { page: 'contests', contestNumber: null, authMode: null }" in app,
+    check("parts.length === 0 || parts[0] === 'home') return { page: 'home', contestNumber: null, authMode: null, blogSlug: null }" in app,
           "Opening the app root must route to the contest workspace.")
+
+    check("registered={myRegistrations.includes(selectedExam.id) || myTeamRegistrations.includes(selectedExam.id)}" in app and "canRegister={activeExamStatus === 'upcoming'" in app,
+          "Contest detail page must expose pre-start registration to users who are not registered.")
+    check("parts[0] === 'home'" in app and "parts[0] === 'contests'" in app and "return '/home'" in app,
+          "Home and contest directory must be separate, addressable sections.")
+    check("function BlogHomePage(" in app and "function BlogPostPage(" in app and "function BlogAdminPage(" in app,
+          "Public blog home, article page and admin editor are required.")
+    check("fontSize" in app and "document.execCommand('insertImage'" in app and "blog_post_tags" in app and "get_public_blog_posts" in app,
+          "Rich blog formatting, URL images and independent blog tags are required.")
+    check("fj-app-section-nav" in app and "بخش‌های اصلی" in app and "مدیریت بلاگ" in app,
+          "Home/contest section navigation and mobile admin blog link are required.")
+    check("fj-auth-page" in app and ".fj-auth-page" in full_redesign_css,
+          "The revised authentication page layout is missing.")
     check("results_release_at,announcement,tags,registration_mode,contest_number,created_at,created_by" in app,
           "Authenticated contest loading must include the numeric public identifier.")
 
-    check("current === 'welcome' || current === 'auth' ? 'dashboard' : current" in app,
+    check("current === 'welcome' || current === 'auth' ? 'home' : current" in app,
           "Session hydration must not overwrite a restored in-app route.")
     check("onReviewQuestions(exam)" in app and "onLeaderboard(exam)" in app,
           "Public review buttons must navigate through the root route callbacks.")
