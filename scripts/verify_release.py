@@ -186,8 +186,8 @@ if APP.is_file():
           "The مطالب section must include upvote/downvote controls and vote totals.")
     check("function BlogNavigation(" in app and "مطالب" in app and "داشبورد" in app and "مسابقات" in app,
           "The persistent unified navigation must expose all destinations.")
-    check("parts[0] === 'dashboard'" in app and "return '/dashboard'" in app and "parts[0] === 'posts'" in app and "return '/posts'" in app,
-          "Dashboard and مطالب must have independent addressable routes.")
+    check("parts[0] === 'dashboard'" in app and "return '/contests'" in app and "parts[0] === 'posts'" in app and "return '/posts'" in app,
+          "Legacy dashboard links must redirect to مسابقات while مطالب keeps its own route.")
     check("function BlogHomePage(" in app and "function BlogPostPage(" in app and "function BlogAdminPage(" in app,
           "Public blog home, article page and admin editor are required.")
     check("fontSize" in app and "command('insertHTML'" in app and "blog_post_tags" in app and "get_public_blog_posts" in app,
@@ -198,8 +198,8 @@ if APP.is_file():
           "The مطالب section must include persistent navigation and functional upvote/downvote controls.")
     check("page === 'participants' && selectedParticipantsExam" in app and "fj-review-standalone" in app,
           "Participant and contest review routes must preserve the global navigation.")
-    check("parts[0] === 'dashboard'" in app and "return '/dashboard'" in app and "parts[0] === 'posts'" in app and "return '/posts'" in app,
-          "Dashboard and مطالب must have independent, addressable routes.")
+    check("parts[0] === 'dashboard'" in app and "return '/contests'" in app and "parts[0] === 'posts'" in app and "return '/posts'" in app,
+          "Legacy dashboard links must redirect to مسابقات while مطالب keeps its own route.")
     check("function AdminUsersPage(" in app and "admin_list_users" in app and "admin_set_user_suspension" in app and "admin_update_user_features" in app and "admin_delete_user" in app,
           "Secure user administration controls are missing.")
     check("document.title = 'FarsiJudge - ' + section" in app,
