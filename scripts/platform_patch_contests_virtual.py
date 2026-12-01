@@ -84,6 +84,9 @@ s = re.sub(r"page === 'dashboard'\s*\?\s*'داشبورد'\s*:\s*", "", s)
 s = s.replace("page === 'contests' || page === 'dashboard' ? 'مسابقه‌ها'", "page === 'contests' ? 'مسابقات'")
 s = s.replace("page === 'contests' || page === 'dashboard' ? 'داشبورد'", "page === 'contests' ? 'مسابقات'")
 
+# Clean up any remaining legacy labels in breadcrumbs or back links.
+s = s.replace("داشبورد", "مسابقات")
+
 # Remove the now-unused icon import where Dashboard was its only consumer.
 if s.count("LayoutDashboard") == 1:
     s = s.replace("LayoutDashboard, ", "")
