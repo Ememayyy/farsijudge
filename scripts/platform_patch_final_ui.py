@@ -22,6 +22,18 @@ elif new_render not in nav:
     raise SystemExit("Could not locate the shared navigation item renderer.")
 s = s[:nav_start] + nav + s[nav_end:]
 
+# The authenticated application has a separate horizontal .side-nav. Its
+# legacy Dashboard button was already renamed to "مسابقات" and redirected to
+# page='contests', so the earlier URL-based cleanup could not match it.
+# Remove that exact grid-icon button from the real signed-in navigation.
+grid_button = re.compile(
+    r'\s*<button\b(?=[^>]*className=)[^>]*>(?:(?!</button>)[\s\S])*?<LayoutDashboard\b[^>]*/>(?:(?!</button>)[\s\S])*?</button>'
+)
+s, removed_grid_nav = grid_button.subn("", s, count=1)
+if removed_grid_nav != 1 and re.search(r'<button\b[^>]*>[\s\S]{0,300}<LayoutDashboard\b', s):
+    raise SystemExit("A stale grid-icon navigation button remains; refusing to publish duplicate مسابقات links.")
+
+
 # 2) Move the participant-count button into the contest title row, right beside
 # the contest name. Remove its former location among bookmark/calendar actions.
 dir_start = s.find("function PublicContestDirectory(")
