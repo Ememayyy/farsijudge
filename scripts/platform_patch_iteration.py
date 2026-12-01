@@ -346,6 +346,75 @@ if page_state and "document.title = 'FarsiJudge - '" not in s:
 s = s.replace("page === 'admin' ? 'مدیریت مسابقه‌ها' :", "page === 'users' ? 'مدیریت کاربران' : page === 'admin' ? 'مدیریت مسابقه‌ها' :")
 s = s.replace("page === 'dashboard' ? 'داشبورد' :", "page === 'dashboard' ? 'مسابقه‌ها' :")
 
+# Final integration fixes for legacy navigation, route handling and profile updates.
+s = s.replace("if (parts[0] === 'admin') return { page: 'admin', contestNumber: null, authMode: null, blogSlug: null }", "if (parts[0] === 'admin') return { page: parts[1] === 'users' ? 'users' : 'admin', contestNumber: null, authMode: null, blogSlug: null }")
+route_match = re.search(r"const routes: Page\\[\\] = \\[[^\\]]+\\]", s)
+if route_match and "'users'" not in route_match.group(0):
+    route_line = route_match.group(0).replace("'admin',", "'admin', 'users',")
+    s = s[:route_match.start()] + route_line + s[route_match.end():]
+s = s.replace("if (saved.page === 'welcome') return 'home'", "if (saved.page === 'welcome') return 'home'\\n    if (saved.page === 'dashboard') return 'contests'")
+
+# There should be one section switcher in the sidebar: the Dashboard entry.
+s = s.replace("""        <button className='nav-item' onClick={() => setPage('home')}><BookOpen size={19} />خانه</button>
+        <button className={(page === 'dashboard' || page === 'contests' || page === 'exam' || page === 'registration') ? 'nav-item selected' : 'nav-item'} onClick={() => setPage('contests')}><LayoutDashboard size={19} />مسابقه‌ها</button>""", "")
+s = s.replace("<button className={(page === 'dashboard' || page === 'contests') ? 'nav-item' : 'nav-item'} onClick={() => setPage('contests')}><LayoutDashboard size={19} />داشبورد</button>", "<button className={['dashboard','contests','exam','registration'].includes(page) ? 'nav-item selected' : 'nav-item'} onClick={() => setPage('contests')}><LayoutDashboard size={19} />داشبورد</button>")
+s = s.replace("<nav className=\"fj-app-section-nav\" aria-label=\"بخش‌های اصلی\"><button className='fj-nav-home' onClick={() => setPage('home')}>خانه</button><button className={['dashboard','contests','exam','registration'].includes(page) ? 'active' : ''} onClick={() => setPage('contests')}>مسابقه‌ها</button></nav>", "<nav className=\"fj-app-section-nav\" aria-label=\"بخش‌های اصلی\"><button className='fj-nav-home' onClick={() => setPage('home')}>خانه</button><button className={['dashboard','contests','exam','registration'].includes(page) ? 'active' : ''} onClick={() => setPage('contests')}>داشبورد</button></nav>")
+s = s.replace('<nav className="oj-public-nav"><button className="active" onClick={onHome}>خانه</button><button onClick={onContests}>مسابقه‌ها</button></nav>', '<nav className="oj-public-nav"><button className="active" onClick={onHome}>خانه</button><button onClick={onDashboard}>داشبورد</button></nav>')
+
+# Apply a page-aware browser title even though the page-state initializer spans multiple lines.
+if "document.title = 'FarsiJudge - '" not in s:
+    title_anchor = "  const [sidebarOpen, setSidebarOpen] = useState(false)"
+    if title_anchor not in s:
+        raise SystemExit('Sidebar state anchor for page titles was not found')
+    title_effect = """
+  useEffect(() => {
+    const section = page === 'home' ? 'خانه'
+      : page === 'contests' || page === 'dashboard' ? 'داشبورد'
+      : page === 'exam' ? 'مسابقه'
+      : page === 'registration' ? 'ثبت‌نام'
+      : page === 'admin' ? 'مدیریت مسابقه‌ها'
+      : page === 'users' ? 'مدیریت کاربران'
+      : page === 'blog-admin' ? 'مدیریت نوشته‌ها'
+      : page === 'blog-post' ? 'نوشته'
+      : page === 'profile' ? 'پروفایل'
+      : page === 'team' ? 'تیم'
+      : page === 'participants' ? 'شرکت‌کنندگان'
+      : page === 'leaderboard' ? 'رتبه‌بندی'
+      : page === 'public-questions' ? 'صورت سؤال‌ها'
+      : page === 'auth' ? 'ورود و ثبت‌نام' : 'فارسی جاج'
+    document.title = 'FarsiJudge - ' + section
+  }, [page])
+"""
+    s = s.replace(title_anchor, title_anchor + "\\n" + title_effect, 1)
+
+# Keep the separate user manager and blog editor free of password material.
+if "function ProfileSettings({ profile, onSaved }" not in s:
+    s = s.replace("<ProfileSettings profile={profile} />", "<ProfileSettings profile={profile} onSaved={setProfile} />")
+    s = s.replace("function ProfileSettings({ profile }: { profile: Profile | null }) {", "function ProfileSettings({ profile, onSaved }: { profile: Profile | null; onSaved: (profile: Profile) => void }) {")
+    old_save = """    setNameBusy(true)
+    const { error } = await supabase.rpc('update_my_display_name', { p_full_name: displayName.trim() })
+    setNameBusy(false)
+    if (error) window.alert('ذخیره نام نمایشی ناموفق بود: ' + error.message)
+    else window.location.reload()"""
+    new_save = """    const cleanedName = displayName.trim()
+    if (!profile?.id) { window.alert('پروفایل حساب پیدا نشد. دوباره وارد حساب شوید.'); return }
+    setNameBusy(true)
+    const { error } = await supabase.rpc('update_my_display_name', { p_full_name: cleanedName })
+    if (error) { setNameBusy(false); window.alert('ذخیره نام نمایشی ناموفق بود: ' + error.message); return }
+    const refreshed = await supabase.from('profiles').select('id,full_name,role,username').eq('id', profile.id).single()
+    setNameBusy(false)
+    if (refreshed.error || !refreshed.data || refreshed.data.full_name !== cleanedName) { window.alert('نام جدید از پایگاه داده تأیید نشد. لطفاً دوباره تلاش کنید.'); return }
+    setDisplayName(cleanedName)
+    onSaved(refreshed.data as Profile)
+    window.alert('نام نمایشی با موفقیت تغییر کرد.')"""
+    if old_save not in s:
+        raise SystemExit('Display-name save block was not found')
+    s = s.replace(old_save, new_save, 1)
+
+# Convert all remaining public English labels and blog-management terms to Persian.
+s = s.replace('مدیریت بلاگ', 'مدیریت نوشته‌ها').replace('بلاگ فارسی جاج', 'نوشته‌های فارسی جاج')
+s = s.replace('FARSI JUDGE JOURNAL', 'تازه‌های فارسی جاج').replace('ARTICLES & NOTES', 'نوشته‌ها')
+
 app_path.write_text(s, encoding="utf-8")
 css_path.write_text(css, encoding="utf-8")
 print("Applied dashboard removal, home introduction, points terminology, contest partitions, section titles and user administration UI.")
