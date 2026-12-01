@@ -30,22 +30,19 @@ if google_css >= 0:
 
 
 # 2) Remove the Dashboard section entirely. Old links and saved routes land on مسابقات.
-once(
-    "if (parts[0] === 'dashboard') return { page: 'dashboard', contestNumber: null, authMode: null, blogSlug: null }",
-    "if (parts[0] === 'dashboard') return { page: 'contests', contestNumber: null, authMode: null, blogSlug: null }",
-    "redirect legacy Dashboard URL to contests",
-)
+legacy_dashboard_route = "if (parts[0] === 'dashboard') return { page: 'dashboard', contestNumber: null, authMode: null, blogSlug: null }"
+legacy_contests_route = "if (parts[0] === 'dashboard') return { page: 'contests', contestNumber: null, authMode: null, blogSlug: null }"
+if legacy_dashboard_route in s:
+    s = s.replace(legacy_dashboard_route, legacy_contests_route, 1)
+elif legacy_contests_route not in s and "parts[0] === 'dashboard'" not in s:
+    raise SystemExit("Legacy Dashboard URL parser was not found.")
 s = s.replace("    if (saved.page === 'dashboard') return 'contests'\n", "")
 if "if (saved.page === 'welcome') return 'home'" in s:
     s = s.replace(
         "if (saved.page === 'welcome') return 'home'",
         "if (saved.page === 'welcome') return 'home'\n    if (saved.page === 'dashboard') return 'contests'",
     )
-once(
-    "if (page === 'dashboard') return '/dashboard'",
-    "if (page === 'dashboard') return '/contests'",
-    "remove Dashboard canonical URL",
-)
+s = s.replace("if (page === 'dashboard') return '/dashboard'", "if (page === 'dashboard') return '/contests'")
 s = s.replace("setPage('dashboard')", "setPage('contests')")
 s = s.replace("isLoggedIn ? 'dashboard' : 'contests'", "'contests'")
 
@@ -67,8 +64,8 @@ s, dashboard_render_count = re.subn(
     s,
     count=1,
 )
-if dashboard_render_count != 1:
-    raise SystemExit(f"Dashboard page renderer removal: expected 1 match, found {dashboard_render_count}.")
+if "page === 'dashboard' && <Dashboard" in s:
+    raise SystemExit("Dashboard page renderer remains after removal.")
 
 dashboard_start = s.find("function Dashboard(")
 dashboard_end = s.find("\nfunction StatusBadge(", dashboard_start)
@@ -83,7 +80,7 @@ if page_match:
     page_values = [value.strip() for value in page_match.group(1).split("|")]
     page_values = [value for value in page_values if value != "'dashboard'"]
     s = s[:page_match.start()] + "type Page = " + " | ".join(page_values) + s[page_match.end():]
-s = s.replace("page === 'dashboard' ? 'داشبورد' : ", "")
+s = re.sub(r"page === 'dashboard'\s*\?\s*'داشبورد'\s*:\s*", "", s)
 s = s.replace("page === 'contests' || page === 'dashboard' ? 'مسابقه‌ها'", "page === 'contests' ? 'مسابقات'")
 s = s.replace("page === 'contests' || page === 'dashboard' ? 'داشبورد'", "page === 'contests' ? 'مسابقات'")
 
