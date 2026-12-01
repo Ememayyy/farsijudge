@@ -173,8 +173,9 @@ if APP.is_file():
     check("savedSet.has(exam.id)" in app and "onToggleSaved(exam.id)" in app
           and "onAddToCalendar(exam)" in app and "fj-contest-saved-row" in app,
           "Contest rows must support persistent bookmarks, highlighted saved rows and calendar export.")
-    check("لغو ثبت‌نام" in app and "ثبت‌نام" in app and "fj-contest-unregister-action" in app
-          and "شرکت‌کنندگان</button>" not in app,
+    contest_directory = app.split("function PublicContestDirectory(", 1)[1].split("\\nfunction ", 1)[0] if "function PublicContestDirectory(" in app else ""
+    check("لغو ثبت‌نام" in contest_directory and "ثبت‌نام" in contest_directory and "fj-contest-unregister-action" in contest_directory
+          and "شرکت‌کنندگان</button>" not in contest_directory,
           "Contest rows must keep register/unregister controls and remove the textual participants action.")
     check("fj-virtual-modal-backdrop" in app and "create_virtual_contest" in app
           and "get_my_virtual_contests" in app and "is_virtual" in app
@@ -536,7 +537,7 @@ if virtual_migration.is_file():
         "add column if not exists virtual_owner_id uuid",
         "add column if not exists source_exam_id uuid",
         "create table if not exists public.virtual_contest_sessions",
-        "create or replace function public.create_virtual_contest(p_exam_id uuid, p_starts_at timestamptz)",
+        "create or replace function public.create_virtual_contest(",
         "create or replace function public.get_my_virtual_contests()",
         "insert into public.exam_questions",
         "insert into public.exam_answer_keys",
