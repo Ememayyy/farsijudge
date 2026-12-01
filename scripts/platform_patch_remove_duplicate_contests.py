@@ -14,6 +14,21 @@ patterns = [
 for pattern in patterns:
     s = re.sub(pattern, "", s)
 
+# The old Dashboard item is relabelled and redirected to contests by an earlier
+# patch. Remove that duplicate by its distinctive grid icon; keep the trophy item.
+s, _ = re.subn(
+    r"\s*\{\s*page:\s*'contests'\s*,\s*label:\s*'مسابقات'\s*,\s*icon:\s*<LayoutDashboard\s+size=\{18\}\s*/>\s*,\s*protected:\s*true\s*\},?",
+    "",
+    s,
+)
+s, _ = re.subn(
+    r"\s*\{\s*page:\s*'contests'\s*,\s*label:\s*'مسابقات'\s*,\s*icon:\s*<LayoutDashboard\s+size=\{18\}\s*/>\s*\},?",
+    "",
+    s,
+)
+if "label: 'مسابقات', icon: <LayoutDashboard size={18} />" in s:
+    raise SystemExit("The duplicate grid-icon مسابقات navigation item remains.")
+
 # Remove any leftover dashboard-only navigation link with a different label/layout.
 s = re.sub(
     r"\s*<button[^>]*onClick=\{\(\)\s*=>\s*setPage\('dashboard'\)\}[^>]*>[\s\S]*?<\/button>",
