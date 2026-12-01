@@ -156,6 +156,9 @@ if "fj-google-auth" not in s:
         app_shell_start = s.find('return <div className', app_shell_start + 1)
     if app_shell_start < 0:
         raise SystemExit("Could not locate the main application after the auth page.")
+    print("AUTH_REGION_DEBUG_BEGIN")
+    print(s[auth_start:app_shell_start][-5000:])
+    print("AUTH_REGION_DEBUG_END")
     auth_root_close = s.rfind("</div>", auth_start, app_shell_start)
     auth_wrapper_close = s.rfind("</div>", auth_start, auth_root_close)
     if auth_root_close < 0 or auth_wrapper_close < 0:
