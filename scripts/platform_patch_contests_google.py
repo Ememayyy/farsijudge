@@ -151,7 +151,9 @@ if "fj-google-auth" not in s:
 '''
     # Place the alternate sign-in action inside the existing form branch so it
     # remains a single JSX child when the auth form is rendered conditionally.
-    app_shell_start = s.find('return <div className="app-shell">', auth_start)
+    app_shell_start = s.find('return <div className', auth_start)
+    while app_shell_start >= 0 and 'app-shell' not in s[app_shell_start:app_shell_start + 220]:
+        app_shell_start = s.find('return <div className', app_shell_start + 1)
     if app_shell_start < 0:
         raise SystemExit("Could not locate the main application after the auth page.")
     auth_root_close = s.rfind("</div>", auth_start, app_shell_start)
