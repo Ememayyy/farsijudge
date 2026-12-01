@@ -74,6 +74,7 @@ manifest_path = DIST / "manifest.webmanifest"
 check(index_path.is_file(), "Built index.html is missing.")
 check(manifest_path.is_file(), "Built manifest.webmanifest is missing.")
 check((DIST / "sw.js").is_file(), "Service worker sw.js is missing.")
+check((DIST / "404.html").is_file(), "GitHub Pages SPA fallback 404.html is missing.")
 
 if index_path.is_file():
     html = index_path.read_text(encoding="utf-8")
@@ -83,6 +84,14 @@ if index_path.is_file():
         check_asset(ref, "index.html")
     check("farsijudge-logo.webp" not in html, "index.html still refers to the missing farsijudge-logo.webp.")
     check("fj-logo.svg" in html, "index.html does not use the available FJ SVG favicon.")
+    fallback_path = DIST / "404.html"
+    if fallback_path.is_file():
+        fallback_html = fallback_path.read_text(encoding="utf-8")
+        check(fallback_html == html, "404.html must be an exact copy of the built application shell.")
+        fallback_parser = AssetParser()
+        fallback_parser.feed(fallback_html)
+        for ref in fallback_parser.refs:
+            check_asset(ref, "404.html")
 
 if manifest_path.is_file():
     try:
@@ -144,6 +153,12 @@ if APP.is_file():
           "Public review pages must use the top-level route state.")
     check("farsijudge-route" in app and "routeSnapshotReady" in app,
           "Active route and selected contest must survive tab suspension or reload.")
+    for route_contract in ("parseAppPath", "currentRouteUrl", "window.addEventListener('popstate', onPopState)", "window.history.pushState", "selectedParticipantsExam", "pendingRoute", "/contests/", "/leaderboard", "/participants", "/questions", "/admin", "/profile", "/team"):
+        check(route_contract in app, f"Browser routing is missing route contract: {route_contract}.")
+    check("(page === 'dashboard' || page === 'contests')" in app,
+          "The /contests route must render the existing contest dashboard.")
+    check("onParticipants(exam)" in app and "page === 'participants'" in app,
+          "The participant directory must be reachable as a first-class route.")
     check("current === 'welcome' || current === 'auth' ? 'dashboard' : current" in app,
           "Session hydration must not overwrite a restored in-app route.")
     check("onReviewQuestions(exam)" in app and "onLeaderboard(exam)" in app,

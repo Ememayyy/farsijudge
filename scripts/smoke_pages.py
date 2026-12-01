@@ -18,8 +18,11 @@ if not base_url.endswith("/"):
 
 def get(url: str) -> tuple[int, bytes]:
     request = Request(url, headers={"User-Agent": "FarsiJudge-Pages-Smoke/1.0"})
-    with urlopen(request, timeout=25) as response:
-        return response.status, response.read()
+    try:
+        with urlopen(request, timeout=25) as response:
+            return response.status, response.read()
+    except HTTPError as exc:
+        return exc.code, exc.read()
 
 last_error: Exception | None = None
 html = b""
@@ -61,4 +64,13 @@ for asset_url in dict.fromkeys(assets):
     if status != 200 or not data:
         raise SystemExit(f"Published asset failed: HTTP {status} {asset_url}")
 
-print(f"PASS: live GitHub Pages homepage and {len(set(assets))} JS/CSS/SVG assets returned HTTP 200.")
+for route in ("contests", "contests/route-smoke-test"):
+    route_url = urljoin(base_url, route)
+    route_status, route_html = get(route_url)
+    route_source = route_html.decode("utf-8", errors="replace")
+    if route_status not in (200, 404):
+        raise SystemExit(f"Unexpected HTTP status {route_status} for SPA route {route_url}")
+    if "fj-logo.svg" not in route_source or not re.search(r"<script[^>]+src=", route_source, flags=re.IGNORECASE):
+        raise SystemExit(f"GitHub Pages did not serve the FarsiJudge app shell for SPA route {route_url} (HTTP {route_status}).")
+
+print(f"PASS: live GitHub Pages homepage, {len(set(assets))} JS/CSS/SVG assets, and direct SPA route fallbacks.")

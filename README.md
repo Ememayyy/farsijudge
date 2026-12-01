@@ -6,6 +6,12 @@
 
 https://ememayyy.github.io/farsijudge/
 
+## مسیرهای مستقل سایت
+
+رابط کاربری از مسیرهای داخلی مرورگر استفاده می‌کند و همهٔ مسیرها همچنان در همین مخزن و همین برنامه اجرا می‌شوند. مسیرهای اصلی شامل `/contests`، `/contests/<id>`، `/contests/<id>/register`، `/contests/<id>/participants`، `/contests/<id>/questions`، `/contests/<id>/leaderboard`، `/admin`، `/profile`، `/team`، `/login` و `/register` هستند. فایل `404.html` نیز در خروجی GitHub Pages قرار می‌گیرد تا باز کردن مستقیم این مسیرها یا Refresh کردنشان به صفحهٔ خطای پیش‌فرض ختم نشود.
+
+در حال حاضر Build از مسیر پایهٔ `/farsijudge/` استفاده می‌کند. پس از اتصال دامنهٔ اختصاصی، کافی است فایل `CNAME` حاوی دامنهٔ نهایی در ریشهٔ مخزن قرار بگیرد؛ Workflow به‌طور خودکار مسیر پایه را به `/` تغییر می‌دهد و URLهای سایت بدون پیشوند نام مخزن ساخته می‌شوند.
+
 ## راه‌اندازی Supabase
 
 1. در Supabase از **Authentication → URL Configuration** مقدار **Site URL** را روی `https://ememayyy.github.io/farsijudge/` قرار بده.
