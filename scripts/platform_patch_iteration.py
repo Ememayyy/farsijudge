@@ -425,9 +425,9 @@ if welcome_start >= 0:
     welcome_end = s.find('/>', welcome_start)
     welcome_block = s[welcome_start:welcome_end if welcome_end >= 0 else len(s)]
     welcome_block = welcome_block.replace("onRegister={(exam) => { if (isLoggedIn) chooseRegistration(exam); else { setAuthMode('register'); setPage('auth') } }}", "onRegister={() => { setAuthMode('register'); setPage('auth') }}")
-    welcome_block = re.sub(r"\\s+onOpen=\\{\\(exam\\) => \\{ if \\(isLoggedIn\\) openExam\\(exam\\); else \\{ setAuthMode\\('login'\\); setPage\\('auth'\\) \\} \\}\\}", "", welcome_block)
-    welcome_block = welcome_block.replace("      isLoggedIn={isLoggedIn}\\n", "")
-    welcome_block = welcome_block.replace("      registeredIds={[...myRegistrations, ...myTeamRegistrations]}\\n", "")
+    welcome_block = re.sub(r"\s+onOpen=\{\(exam\) => \{ if \(isLoggedIn\) openExam\(exam\); else \{ setAuthMode\('login'\); setPage\('auth'\) \} \}\}", "", welcome_block)
+    welcome_block = welcome_block.replace("      isLoggedIn={isLoggedIn}\n", "")
+    welcome_block = welcome_block.replace("      registeredIds={[...myRegistrations, ...myTeamRegistrations]}\n", "")
     s = s[:welcome_start] + welcome_block + s[welcome_end if welcome_end >= 0 else len(s):]
 s = s.replace("(page === 'dashboard' || page === 'contests') && <Dashboard", "page === 'dashboard' && <Dashboard")
 s = s.replace("function BlogNavigation({ theme, onToggleTheme, onHome, onContests, onLogin,", "function BlogNavigation({ theme, onToggleTheme, onHome, onLogin,")
