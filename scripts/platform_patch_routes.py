@@ -110,12 +110,6 @@ once(
     "public directory participant navigation",
     2
 )
-once(
-    "onLeaderboard={(exam) => { setSelectedPublicExam(exam); setPage('leaderboard') }}",
-    "onLeaderboard={(exam) => { setSelectedPublicExam(exam); setPage('leaderboard') }}\n          onParticipants={(exam) => { setSelectedParticipantsExam(exam); setPage('participants') }}",
-    "signed-in directory participant navigation"
-)
-
 # /contests is the signed-in contest dashboard and the public contest catalogue.
 once(
     "if (!isLoggedIn && page === 'welcome') {",
