@@ -150,7 +150,9 @@ if "fj-google-auth" not in s:
           </button>
         </div>
 '''
-    insert_at = auth_form_close + len("</form>")
+    # Place the alternate sign-in action inside the existing form branch so it
+    # remains a single JSX child when the auth form is rendered conditionally.
+    insert_at = auth_form_close
     s = s[:insert_at] + google_section + s[insert_at:]
 
 css += r"""
