@@ -56,14 +56,21 @@ for entry_class in ("fj-contest-enter-button", "fj-contest-open-upcoming"):
         r'<button\b(?=[^>]*className="[^"]*' + re.escape(entry_class) + r'[^"]*")[^>]*>[\s\S]*?</button>'
     )
     directory, _ = pattern.subn("", directory)
+# Limit the label-based fallback to the public contest rows, leaving the
+# separate private-practice session actions untouched.
+virtual_marker = 'className="fj-virtual-sessions"'
+virtual_pos = directory.find(virtual_marker)
+row_block = directory if virtual_pos < 0 else directory[:virtual_pos]
+virtual_block = "" if virtual_pos < 0 else directory[virtual_pos:]
 for entry_label in ("ورود به مسابقه", "مشاهدهٔ مسابقه", "مشاهده مسابقه"):
     pattern = re.compile(
         r'<button\b(?=[^>]*onClick=)[^>]*>(?:(?!</button>)[\s\S])*?'
         + re.escape(entry_label) + r'(?:(?!</button>)[\s\S])*?</button>'
     )
-    directory, _ = pattern.subn("", directory)
-if any(label in directory for label in ("ورود به مسابقه", "مشاهدهٔ مسابقه", "مشاهده مسابقه")):
-    raise SystemExit("A text-labelled contest-entry action remains in the contest directory.")
+    row_block, _ = pattern.subn("", row_block)
+if any(label in row_block for label in ("ورود به مسابقه", "مشاهدهٔ مسابقه", "مشاهده مسابقه")):
+    raise SystemExit("A text-labelled contest-entry action remains in the public contest rows.")
+directory = row_block + virtual_block
 
 s = s[:dir_start] + directory + s[dir_end:]
 
