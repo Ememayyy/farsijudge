@@ -348,11 +348,11 @@ s = s.replace("page === 'dashboard' ? 'داشبورد' :", "page === 'dashboard'
 
 # Final integration fixes for legacy navigation, route handling and profile updates.
 s = s.replace("if (parts[0] === 'admin') return { page: 'admin', contestNumber: null, authMode: null, blogSlug: null }", "if (parts[0] === 'admin') return { page: parts[1] === 'users' ? 'users' : 'admin', contestNumber: null, authMode: null, blogSlug: null }")
-route_match = re.search(r"const routes: Page\\[\\] = \\[[^\\]]+\\]", s)
+route_match = re.search(r"const routes: Page.*", s)
 if route_match and "'users'" not in route_match.group(0):
     route_line = route_match.group(0).replace("'admin',", "'admin', 'users',")
     s = s[:route_match.start()] + route_line + s[route_match.end():]
-s = s.replace("if (saved.page === 'welcome') return 'home'", "if (saved.page === 'welcome') return 'home'\\n    if (saved.page === 'dashboard') return 'contests'")
+s = s.replace("if (saved.page === 'welcome') return 'home'", "if (saved.page === 'welcome') return 'home'\n    if (saved.page === 'dashboard') return 'contests'")
 
 # There should be one section switcher in the sidebar: the Dashboard entry.
 s = s.replace("""        <button className='nav-item' onClick={() => setPage('home')}><BookOpen size={19} />خانه</button>
@@ -385,7 +385,7 @@ if "document.title = 'FarsiJudge - '" not in s:
     document.title = 'FarsiJudge - ' + section
   }, [page])
 """
-    s = s.replace(title_anchor, title_anchor + "\\n" + title_effect, 1)
+    s = s.replace(title_anchor, title_anchor + "\n" + title_effect, 1)
 
 # Keep the separate user manager and blog editor free of password material.
 if "function ProfileSettings({ profile, onSaved }" not in s:
@@ -414,6 +414,11 @@ if "function ProfileSettings({ profile, onSaved }" not in s:
 # Convert all remaining public English labels and blog-management terms to Persian.
 s = s.replace('مدیریت بلاگ', 'مدیریت نوشته‌ها').replace('بلاگ فارسی جاج', 'نوشته‌های فارسی جاج')
 s = s.replace('FARSI JUDGE JOURNAL', 'تازه‌های فارسی جاج').replace('ARTICLES & NOTES', 'نوشته‌ها')
+
+# Ensure admins can actually navigate to the separate users screen.
+admin_nav_new = "{canManageContests && <button className={page === 'admin' ? 'nav-item selected' : 'nav-item'} onClick={() => setPage('admin')}><ShieldCheck size={19} />{isAdmin ? 'مدیریت مسابقه‌ها' : 'طراحی مسابقه'}</button>}"
+if admin_nav_new in s and "page === 'users' ? 'nav-item selected'" not in s:
+    s = s.replace(admin_nav_new, admin_nav_new + "\\n        {isAdmin && <button className={page === 'users' ? 'nav-item selected' : 'nav-item'} onClick={() => setPage('users')}><Users size={19} />مدیریت کاربران</button>}", 1)
 
 app_path.write_text(s, encoding="utf-8")
 css_path.write_text(css, encoding="utf-8")
