@@ -322,6 +322,12 @@ cursor = 0
 for match in matches:
     block = match.group(0)
     chunks.append(s[cursor:match.start()])
+    if "onOpen={openExam}" in block:
+        block = block.replace(
+            "onOpen={openExam}",
+            "onOpen={(exam) => { if (exam.is_virtual) setMyRegistrations((current) => current.includes(exam.id) ? current : [...current, exam.id]); openExam(exam) }}",
+            1,
+        )
     if "savedContestIds=" not in block:
         block = block[:-2] + " savedContestIds={savedContestIds} onToggleSaved={toggleSavedContest} onAddToCalendar={addContestToCalendar} />"
         updated_calls += 1
@@ -336,15 +342,6 @@ chunks.append(s[cursor:])
 s = "".join(chunks)
 if "onToggleSaved={toggleSavedContest}" not in s or "onAddToCalendar={addContestToCalendar}" not in s:
     raise SystemExit("Contest directory call sites are missing bookmark/calendar actions.")
-
-# A virtual exam is registered as an individual competitor. Update the caller's state
-# before navigation so the existing ExamPage immediately recognizes the private registration.
-if "onOpen={openExam}" in s:
-    once(
-        "onOpen={openExam}",
-        "onOpen={(exam) => { if (exam.is_virtual) setMyRegistrations((current) => current.includes(exam.id) ? current : [...current, exam.id]); openExam(exam) }}",
-        "recognize newly created virtual registration",
-    )
 
 # Include the virtual flag in owner-side fetches, but retain compatibility before Migration 020 is run.
 # The primary query is upgraded above; older fallback selects intentionally omit the new column.
