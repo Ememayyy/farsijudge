@@ -288,7 +288,7 @@ new_contests = """  if (page === 'contests' && !isLoggedIn) {
     return <PublicContestDirectory
       exams={exams} now={now} page={page} theme={theme} onToggleTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')} onNavigate={setPage} isAdmin={false} canManageContests={false}
       onLogin={() => { setAuthMode('login'); setPage('auth') }}
-      onRegister={(exam) => { setAuthMode('register'); setPage('auth') }}
+      onRegister={() => { setAuthMode('register'); setPage('auth') }}
       onOpen={() => { setAuthMode('login'); setPage('auth') }}
       isLoggedIn={false} registeredIds={[]}
       onParticipants={(exam) => { setSelectedParticipantsExam(exam); setPage('participants') }}
