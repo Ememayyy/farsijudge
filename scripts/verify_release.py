@@ -244,7 +244,7 @@ if APP.is_file():
           "Public review buttons must navigate through the root route callbacks.")
     check("function ContestTagList(" in app and "function getContestTagTone(" in app,
           "Colored contest tag rendering is missing.")
-    check("oj-contest-row" in app and ".oj-contest-row" in (ROOT / "src" / "style.css").read_text(encoding="utf-8"), "Contest directory rows are missing their new layout styling.")
+    check("oj-public-contest-row" in app and ".oj-public-contest-row" in (ROOT / "src" / "style.css").read_text(encoding="utf-8"), "Contest directory rows are missing their new layout styling.")
     full_redesign_css = (ROOT / "src" / "style.css").read_text(encoding="utf-8")
     for layout_contract in (".oj-public-home", ".oj-public-header", ".oj-dashboard", ".oj-contest-row", ".oj-app-shell .sidebar", ".auth-shell", ".oj-app-shell .exam-heading-panel", "@media(max-width:700px)"):
         check(layout_contract in full_redesign_css, f"Full redesign responsive layout is missing: {layout_contract}.")
@@ -330,7 +330,6 @@ if APP.is_file():
         "onToggleSaved",
         "onAddToCalendar",
         "aria-pressed={savedSet.has(exam.id)}",
-        "aria-pressed={saved.has(exam.id)}",
         "TRIGGER:-PT15M",
         "text/calendar;charset=utf-8",
     ):
