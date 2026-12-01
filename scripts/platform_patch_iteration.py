@@ -86,7 +86,7 @@ directory = r'''function PublicContestDirectory({ exams, now, onLogin, onRegiste
   return <div className="oj-public-home">
     <header className="oj-public-header">
       <a className="oj-brand" href={import.meta.env.BASE_URL + 'home'}><span className="oj-brand-mark"><img src={import.meta.env.BASE_URL + 'fj-logo.svg'} alt="فارسی جاج" /></span><span><b>فارسی جاج</b><small>مسابقه‌ها و تمرین</small></span></a>
-      <nav className="oj-public-nav"><a href={import.meta.env.BASE_URL + 'home'}>خانه</a><a className="active" href={import.meta.env.BASE_URL + 'contests'}>مسابقه‌ها</a></nav>
+      <nav className="oj-public-nav"><a href={import.meta.env.BASE_URL + 'home'}>خانه</a><a className="active" href={import.meta.env.BASE_URL + 'contests'}>داشبورد</a></nav>
       <div className="oj-public-actions"><button className="oj-login-button" onClick={onLogin}>{isLoggedIn ? 'حساب کاربری' : 'ورود'}</button>{!isLoggedIn && <button className="oj-signup-button" onClick={onLogin}>ورود / ثبت‌نام <ArrowLeft size={15} /></button>}</div>
     </header>
     <main className="oj-public-main">
@@ -145,7 +145,11 @@ if "function HomeIntroduction(" not in s:
 
 # Keep blog editing reachable from the home/blog section, not as a separate admin sidebar item.
 s = re.sub(r"\{isAdmin\s*&&\s*<button\b(?:(?!</button>).)*مدیریت بلاگ(?:(?!</button>).)*</button>\s*\}", "", s, flags=re.S)
-s = s.replace("بلاگ‌ها", "خانه").replace("بلاگ ها", "خانه").replace("وبلاگ", "خانه")
+ s = s.replace("بلاگ‌ها", "نوشته‌ها").replace("بلاگ ها", "نوشته‌ها").replace("وبلاگ", "نوشته‌ها")
+s = s.replace("FARSI JUDGE JOURNAL", "تازه‌های فارسی جاج")
+s = s.replace("ARTICLES & NOTES", "نوشته‌ها")
+s = s.replace("خانهٔ فارسی جاج", "یادداشت‌ها و تازه‌ها")
+s = s.replace("نوشتن بلاگ", "مدیریت نوشته‌ها").replace("نوشتن اولین بلاگ", "مدیریت نوشته‌ها")
 
 # Add a dedicated user-management route and page.
 page_match = re.search(r"^type Page = (.+)$", s, re.M)
@@ -155,16 +159,17 @@ if "'users'" not in page_match.group(1):
     s = s[:page_match.start()] + page_match.group(0) + " | 'users'" + s[page_match.end():]
 
 s = s.replace(
-    "if (parts[0] === 'admin') return { page: 'admin', contestNumber: null, authMode: null }",
+    "if (parts[0] === 'admin') return { page: parts[1] === 'users' ? 'users' : 'admin', contestNumber: null, authMode: null }",
     "if (parts[0] === 'admin') return { page: parts[1] === 'users' ? 'users' : 'admin', contestNumber: null, authMode: null }"
 )
 s = s.replace(
-    "if (page === 'admin') return '/admin'",
+    "if (page === 'admin') return '/admin'
+    if (page === 'users') return '/admin/users'",
     "if (page === 'admin') return '/admin'\\n    if (page === 'users') return '/admin/users'"
 )
 s = s.replace("const routes: Page[] = ['welcome', 'auth', 'dashboard', 'contests',", "const routes: Page[] = ['welcome', 'auth', 'dashboard', 'users', 'contests',")
 
-users_component = r'''function AdminUsersPage({ onBack }: { onBack: () => void }) {
+users_component = r'''function AdminUsersPage({ onBack, onNotify }: { onBack: () => void; onNotify: (message: string, type: 'success' | 'error' | 'info') => void }) {
   const [users, setUsers] = useState<any[]>([])
   const [busy, setBusy] = useState(true)
   const [error, setError] = useState('')
@@ -185,7 +190,7 @@ users_component = r'''function AdminUsersPage({ onBack }: { onBack: () => void }
     const result = await action()
     setSavingId('')
     if (result.error) { setError(result.error.message); return }
-    notify(success, 'success')
+    onNotify(success, 'success')
     await load()
   }
   const setRole = (user: any, role: string) => run(user.id,
@@ -213,15 +218,8 @@ users_component = r'''function AdminUsersPage({ onBack }: { onBack: () => void }
       <div className="fj-admin-user-list">{visible.map((user) => <article className="fj-admin-user-card" key={user.id}>
         <header><div><h2>{user.full_name || 'بدون نام'}</h2><p>{user.username ? '@' + user.username : 'نام کاربری ثبت نشده'} · {user.email || 'ایمیل ثبت نشده'}</p></div><span className={user.is_suspended ? 'fj-user-state suspended' : 'fj-user-state'}>{user.is_suspended ? 'تعلیق‌شده' : 'فعال'}</span></header>
         <div className="fj-admin-user-details">
-          {([
-            ['شناسه', user.id], ['ایمیل', user.email], ['شماره تماس', user.phone], ['نقش', user.role],
-            ['کشور', user.country_code], ['شهر', user.city], ['سازمان', user.organization], ['معرفی', user.bio],
-            ['وب‌سایت', user.website_url], ['گیت‌هاب', user.github_handle], ['کدفورسز', user.codeforces_handle],
-            ['تاریخ ایجاد حساب', user.created_at_auth], ['آخرین ورود', user.last_sign_in_at],
-            ['تأیید ایمیل', user.email_confirmed_at], ['تأیید تلفن', user.phone_confirmed_at],
-            ['پایان تعلیق', user.banned_until], ['علت تعلیق', user.suspension_reason]
-          ] as [string, any][]).filter(([, value]) => value !== null && value !== undefined && value !== '').map(([label, value]) =>
-            <div key={label}><small>{label}</small><span>{typeof value === 'object' ? JSON.stringify(value) : String(value)}</span></div>)}
+          {Object.entries(user).filter(([key, value]) => value !== null && value !== undefined && value !== '' && !/password|secret|token|credential|otp|recovery/i.test(key) && !['full_name','username','role','email','is_suspended','account_features'].includes(key)).map(([key, value]) =>
+            <div key={key}><small>{({id:'شناسه',phone:'شماره تماس',country_code:'کد کشور',city:'شهر',organization:'سازمان',bio:'معرفی',website_url:'وب‌سایت',github_handle:'گیت‌هاب',codeforces_handle:'کدفورسز',created_at_auth:'تاریخ ایجاد حساب',last_sign_in_at:'آخرین ورود',email_confirmed_at:'تأیید ایمیل',phone_confirmed_at:'تأیید تلفن',banned_until:'پایان تعلیق',suspension_reason:'علت تعلیق'} as Record<string,string>)[key] || key}</small><span>{typeof value === 'object' ? JSON.stringify(value) : String(value)}</span></div>)}
         </div>
         <div className="fj-admin-user-controls">
           <label>سطح دسترسی<select value={user.role || 'participant'} disabled={savingId === user.id} onChange={(event) => void setRole(user, event.target.value)}>
@@ -259,7 +257,7 @@ render_anchor = "{page === 'admin' && <AdminPage"
 if render_anchor not in s:
     raise SystemExit("AdminPage render point missing")
 if "page === 'users' && <AdminUsersPage" not in s:
-    s = s.replace(render_anchor, "{page === 'users' && isAdmin && <AdminUsersPage onBack={() => setPage('admin')} />}\n        " + render_anchor, 1)
+    s = s.replace(render_anchor, "{page === 'users' && isAdmin && <AdminUsersPage onBack={() => setPage('admin')} onNotify={notify} />}\n        " + render_anchor, 1)
 
 # Keep the contest manager focused on contests; user cards are shown only on the new page.
 css += """
