@@ -138,6 +138,7 @@ for js_path in js_files:
 
 if APP.is_file():
     app = APP.read_text(encoding="utf-8")
+    full_redesign_css = (ROOT / "src" / "style.css").read_text(encoding="utf-8")
     check("team.role === 'captain' && members.length + pendingInvitationCount < 4" in app,
           "Team invitation UI must count pending invitations toward its four-person capacity.")
     check("از ۴ عضو" in app or "از 4 عضو" in app, "Team capacity label does not advertise four people.")
