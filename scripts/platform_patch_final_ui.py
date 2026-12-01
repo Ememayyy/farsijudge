@@ -49,28 +49,20 @@ if "fj-contest-participant-inline" not in directory:
     else:
         directory = directory.replace(title_markup, '<div className="fj-public-contest-title">' + title_markup + participant_counter + '</div>', 1)
 
-# Remove text-labelled contest-entry buttons. The icon-only arrow inserted in
-# the row remains the sole action that opens the contest.
-for entry_class in ("fj-contest-enter-button", "fj-contest-open-upcoming"):
-    pattern = re.compile(
-        r'<button\b(?=[^>]*className="[^"]*' + re.escape(entry_class) + r'[^"]*")[^>]*>[\s\S]*?</button>'
-    )
-    directory, _ = pattern.subn("", directory)
-# Limit the label-based fallback to the public contest rows, leaving the
-# separate private-practice session actions untouched.
-virtual_marker = 'className="fj-virtual-sessions"'
-virtual_pos = directory.find(virtual_marker)
-row_block = directory if virtual_pos < 0 else directory[:virtual_pos]
-virtual_block = "" if virtual_pos < 0 else directory[virtual_pos:]
-for entry_label in ("ورود به مسابقه", "مشاهدهٔ مسابقه", "مشاهده مسابقه"):
-    pattern = re.compile(
-        r'<button\b(?=[^>]*onClick=)[^>]*>(?:(?!</button>)[\s\S])*?'
-        + re.escape(entry_label) + r'(?:(?!</button>)[\s\S])*?</button>'
-    )
-    row_block, _ = pattern.subn("", row_block)
-if any(label in row_block for label in ("ورود به مسابقه", "مشاهدهٔ مسابقه", "مشاهده مسابقه")):
-    raise SystemExit("A text-labelled contest-entry action remains in the public contest rows.")
-directory = row_block + virtual_block
+# Remove the complete active-contest JSX condition (not only the button node),
+# otherwise the leftover "{status === 'active' && }" is invalid JSX.
+active_entry = re.compile(
+    r"\{status === 'active' && <button\b(?=[^>]*className=\"[^\"]*fj-contest-enter-button[^\"]*\")[^>]*>[\s\S]*?</button>\}"
+)
+directory, removed_active_entry = active_entry.subn("", directory, count=1)
+# Registered upcoming contests keep their cancel-registration action, but the
+# textual "مشاهدهٔ مسابقه" control is redundant because the row arrow opens it.
+upcoming_entry = re.compile(
+    r"<button\b(?=[^>]*className=\"[^\"]*fj-contest-open-upcoming[^\"]*\")[^>]*>[\s\S]*?</button>"
+)
+directory, _ = upcoming_entry.subn("", directory, count=1)
+if "fj-contest-enter-button" in directory or "fj-contest-open-upcoming" in directory:
+    raise SystemExit("A text-labelled contest-entry button remains in the public contest rows.")
 
 s = s[:dir_start] + directory + s[dir_end:]
 
