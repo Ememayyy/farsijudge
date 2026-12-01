@@ -149,7 +149,7 @@ s = s.replace("بلاگ‌ها", "نوشته‌ها").replace("بلاگ ها", "
 s = s.replace("FARSI JUDGE JOURNAL", "تازه‌های فارسی جاج")
 s = s.replace("ARTICLES & NOTES", "نوشته‌ها")
 s = s.replace("خانهٔ فارسی جاج", "یادداشت‌ها و تازه‌ها")
-s = s.replace("نوشتن بلاگ", "مدیریت نوشته‌ها").replace("نوشتن اولین بلاگ", "مدیریت نوشته‌ها")
+s = s.replace("مدیریت بلاگ", "مدیریت نوشته‌ها").replace("بلاگ فارسی جاج", "نوشته‌های فارسی جاج").replace("نوشتن بلاگ", "مدیریت نوشته‌ها").replace("نوشتن اولین بلاگ", "مدیریت نوشته‌ها")
 
 # Add a dedicated user-management route and page.
 page_match = re.search(r"^type Page = (.+)$", s, re.M)
@@ -194,18 +194,18 @@ users_component = r'''function AdminUsersPage({ onBack, onNotify }: { onBack: ()
     await load()
   }
   const setRole = (user: any, role: string) => run(user.id,
-    () => supabase!.rpc('admin_set_profile_role', { p_user_id: user.id, p_role: role }),
+    async () => await supabase!.rpc('admin_set_profile_role', { p_user_id: user.id, p_role: role }),
     'سطح دسترسی کاربر به‌روزرسانی شد.')
   const setSuspended = (user: any, suspended: boolean) => run(user.id,
-    () => supabase!.rpc('admin_set_user_suspension', { p_user_id: user.id, p_suspended: suspended, p_reason: reason[user.id] || null }),
+    async () => await supabase!.rpc('admin_set_user_suspension', { p_user_id: user.id, p_suspended: suspended, p_reason: reason[user.id] || null }),
     suspended ? 'حساب کاربر تعلیق شد.' : 'تعلیق حساب برداشته شد.')
   const setFeatures = (user: any, key: string, value: boolean) => {
     const next = { ...(user.account_features || {}), [key]: value }
-    return run(user.id, () => supabase!.rpc('admin_update_user_features', { p_user_id: user.id, p_features: next }), 'ویژگی‌های حساب ذخیره شد.')
+    return run(user.id, async () => await supabase!.rpc('admin_update_user_features', { p_user_id: user.id, p_features: next }), 'ویژگی‌های حساب ذخیره شد.')
   }
   const removeUser = async (user: any) => {
     if (!window.confirm('حساب «' + (user.full_name || user.username || user.email || user.id) + '» و اطلاعات وابسته به آن حذف شود؟ این کار برگشت‌پذیر نیست.')) return
-    await run(user.id, () => supabase!.rpc('admin_delete_user', { p_user_id: user.id }), 'حساب کاربر حذف شد.')
+    await run(user.id, async () => await supabase!.rpc('admin_delete_user', { p_user_id: user.id }), 'حساب کاربر حذف شد.')
   }
   const visible = users.filter((user) => [user.full_name, user.username, user.email, user.phone, user.organization, user.city, user.id]
     .some((value) => String(value || '').toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())))
@@ -253,7 +253,7 @@ else:
     if m and "page === 'users'" not in s:
         s = s[:m.end()] + "\n        {isAdmin && <button className={page === 'users' ? 'nav-item selected' : 'nav-item'} onClick={() => setPage('users')}><Users size={19} />مدیریت کاربران</button>}" + s[m.end():]
 
-render_anchor = "{page === 'admin' && <AdminPage"
+render_anchor = "{page === 'admin' && canManageContests && <AdminPage"
 if render_anchor not in s:
     raise SystemExit("AdminPage render point missing")
 if "page === 'users' && <AdminUsersPage" not in s:
