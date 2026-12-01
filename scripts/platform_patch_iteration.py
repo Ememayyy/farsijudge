@@ -163,9 +163,8 @@ s = s.replace(
     "if (parts[0] === 'admin') return { page: parts[1] === 'users' ? 'users' : 'admin', contestNumber: null, authMode: null }"
 )
 s = s.replace(
-    "if (page === 'admin') return '/admin'
-    if (page === 'users') return '/admin/users'",
-    "if (page === 'admin') return '/admin'\\n    if (page === 'users') return '/admin/users'"
+    "if (page === 'admin') return '/admin'",
+    "if (page === 'admin') return '/admin'\n    if (page === 'users') return '/admin/users'"
 )
 s = s.replace("const routes: Page[] = ['welcome', 'auth', 'dashboard', 'contests',", "const routes: Page[] = ['welcome', 'auth', 'dashboard', 'users', 'contests',")
 
