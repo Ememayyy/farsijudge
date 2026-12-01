@@ -29,39 +29,72 @@ if google_css >= 0:
     css = css[:google_css]
 
 
-# 2) Restore the independent Dashboard route and its previous navigation entries.
+# 2) Remove the Dashboard section entirely. Old links and saved routes land on مسابقات.
 once(
-    "if (parts[0] === 'dashboard') return { page: 'contests', contestNumber: null, authMode: null, blogSlug: null }",
     "if (parts[0] === 'dashboard') return { page: 'dashboard', contestNumber: null, authMode: null, blogSlug: null }",
-    "restore Dashboard URL parser",
+    "if (parts[0] === 'dashboard') return { page: 'contests', contestNumber: null, authMode: null, blogSlug: null }",
+    "redirect legacy Dashboard URL to contests",
 )
 s = s.replace("    if (saved.page === 'dashboard') return 'contests'\n", "")
+if "if (saved.page === 'welcome') return 'home'" in s:
+    s = s.replace(
+        "if (saved.page === 'welcome') return 'home'",
+        "if (saved.page === 'welcome') return 'home'\n    if (saved.page === 'dashboard') return 'contests'",
+    )
 once(
-    "if (page === 'dashboard') return '/contests'",
     "if (page === 'dashboard') return '/dashboard'",
-    "restore Dashboard canonical URL",
+    "if (page === 'dashboard') return '/contests'",
+    "remove Dashboard canonical URL",
 )
-global_home_item = "    { page: 'home', label: 'خانه', icon: <BookOpen size={18} /> },\n"
-global_dashboard_item = "    { page: 'dashboard', label: 'داشبورد', icon: <LayoutDashboard size={18} />, protected: true },\n"
-if global_dashboard_item not in s:
-    once(global_home_item, global_home_item + global_dashboard_item, "restore Dashboard header navigation")
-side_home_item = """        <button className={page === 'home' ? 'nav-item selected' : 'nav-item'} onClick={() => setPage('home')}><BookOpen size={18} />خانه</button>
+s = s.replace("setPage('dashboard')", "setPage('contests')")
+s = s.replace("isLoggedIn ? 'dashboard' : 'contests'", "'contests'")
+
+# Remove the Dashboard link from the shared desktop/mobile navigation.
+dashboard_global_item = "    { page: 'dashboard', label: 'داشبورد', icon: <LayoutDashboard size={18} />, protected: true },\n"
+s = s.replace(dashboard_global_item, "")
+dashboard_side_item = """        <button className={page === 'dashboard' ? 'nav-item selected' : 'nav-item'} onClick={() => setPage('dashboard')}><LayoutDashboard size={18} />داشبورد</button>
 """
-side_dashboard_item = """        <button className={page === 'dashboard' ? 'nav-item selected' : 'nav-item'} onClick={() => setPage('dashboard')}><LayoutDashboard size={18} />داشبورد</button>
-"""
-if side_dashboard_item not in s:
-    once(side_home_item, side_home_item + side_dashboard_item, "restore Dashboard side navigation")
+s = s.replace(dashboard_side_item, "")
 dashboard_shortcut = """          <button onClick={() => onNavigate('dashboard')}><span><LayoutDashboard size={20} /></span><b>داشبورد</b><small>پیگیری مسابقه‌ها و کارنامه</small><ArrowLeft size={16} /></button>
 """
-if dashboard_shortcut not in s:
-    once(
-        '        <div className="fj-landing-shortcut-grid">\n',
-        '        <div className="fj-landing-shortcut-grid">\n' + dashboard_shortcut,
-        "restore Dashboard home shortcut",
-    )
-if "page === 'dashboard' && <Dashboard" not in s:
-    raise SystemExit("The original Dashboard component renderer is missing.")
+s = s.replace(dashboard_shortcut, "")
 
+# Remove the dashboard route's JSX and the component itself, retaining shared StatCard
+# and StatusBadge components used by Profile and contest pages.
+s, dashboard_render_count = re.subn(
+    r"\{page === 'dashboard' && <Dashboard[\s\S]*?\/>\}",
+    "",
+    s,
+    count=1,
+)
+if dashboard_render_count != 1:
+    raise SystemExit(f"Dashboard page renderer removal: expected 1 match, found {dashboard_render_count}.")
+
+dashboard_start = s.find("function Dashboard(")
+dashboard_end = s.find("\nfunction StatusBadge(", dashboard_start)
+if dashboard_start >= 0 and dashboard_end > dashboard_start:
+    s = s[:dashboard_start] + s[dashboard_end:]
+elif dashboard_start >= 0 or dashboard_end >= 0:
+    raise SystemExit("Dashboard component boundaries are inconsistent.")
+
+# No page state or breadcrumb should still point at Dashboard.
+page_match = re.search(r"^type Page = (.+)$", s, re.M)
+if page_match:
+    page_values = [value.strip() for value in page_match.group(1).split("|")]
+    page_values = [value for value in page_values if value != "'dashboard'"]
+    s = s[:page_match.start()] + "type Page = " + " | ".join(page_values) + s[page_match.end():]
+s = s.replace("page === 'dashboard' ? 'داشبورد' : ", "")
+s = s.replace("page === 'contests' || page === 'dashboard' ? 'مسابقه‌ها'", "page === 'contests' ? 'مسابقات'")
+s = s.replace("page === 'contests' || page === 'dashboard' ? 'داشبورد'", "page === 'contests' ? 'مسابقات'")
+
+# Remove the now-unused icon import where Dashboard was its only consumer.
+if s.count("LayoutDashboard") == 1:
+    s = s.replace("LayoutDashboard, ", "")
+
+if "function Dashboard(" in s or "<Dashboard" in s or "page === 'dashboard' &&" in s:
+    raise SystemExit("Dashboard component or route remains after removal.")
+if "داشبورد" in s:
+    raise SystemExit("A visible Dashboard label remains after removal.")
 
 # 3) Keep virtual attempts private and out of the ordinary contest feed.
 exam_type_anchor = "  registration_mode?: RegistrationMode"
