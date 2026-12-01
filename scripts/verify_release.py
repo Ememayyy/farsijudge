@@ -177,7 +177,7 @@ if APP.is_file():
           "Home and contest directory must be separate, addressable sections.")
     check("function BlogHomePage(" in app and "function BlogPostPage(" in app and "function BlogAdminPage(" in app,
           "Public blog home, article page and admin editor are required.")
-    check("fontSize" in app and "document.execCommand('insertImage'" in app and "blog_post_tags" in app and "get_public_blog_posts" in app,
+    check("fontSize" in app and "document.execCommand('insertHTML'" in app and "blog_post_tags" in app and "get_public_blog_posts" in app,
           "Rich blog formatting, URL images and independent blog tags are required.")
     check("fj-app-section-nav" in app and "بخش‌های اصلی" in app and "مدیریت بلاگ" in app,
           "Home/contest section navigation and mobile admin blog link are required.")
