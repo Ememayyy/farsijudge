@@ -398,6 +398,7 @@ countdown_component = """function CountdownDisplay({ seconds, compact = false }:
     </div>
   </div>
 }
+"""
 s = s[:countdown_start] + countdown_component + s[countdown_end:]
 
 # Add the stable public ID to the existing contest query.
