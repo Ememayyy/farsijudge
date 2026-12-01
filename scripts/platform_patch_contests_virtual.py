@@ -143,8 +143,9 @@ if "const [participantCounts" not in directory:
   }, [exams.length])
 
   const refreshVirtualSessions = async (): Promise<Exam[]> => {
-    if (!supabase || !isLoggedIn) return []
-    const { data, error } = await supabase.rpc('get_my_virtual_contests')
+    const client = supabase
+    if (!client || !isLoggedIn) return []
+    const { data, error } = await client.rpc('get_my_virtual_contests')
     if (error || !Array.isArray(data)) {
       if (error) setVirtualError('دریافت شبیه‌سازی‌های قبلی ناموفق بود: ' + error.message)
       return []
@@ -156,12 +157,13 @@ if "const [participantCounts" not in directory:
 
   useEffect(() => {
     let alive = true
+    const client = supabase
     const loadVirtualSessions = async () => {
-      if (!isLoggedIn || !supabase) {
+      if (!isLoggedIn || !client) {
         setVirtualSessions([])
         return
       }
-      const { data, error } = await supabase.rpc('get_my_virtual_contests')
+      const { data, error } = await client.rpc('get_my_virtual_contests')
       if (!alive) return
       if (!error && Array.isArray(data)) setVirtualSessions(data as Exam[])
     }
@@ -177,7 +179,8 @@ if "const [participantCounts" not in directory:
   }
 
   const createVirtualContest = async () => {
-    if (!supabase || !virtualTarget || virtualBusy) return
+    const client = supabase
+    if (!client || !virtualTarget || virtualBusy) return
     const start = new Date(virtualStartAt)
     if (!Number.isFinite(start.getTime()) || start.getTime() <= Date.now() + 30000) {
       setVirtualError('زمان شروع باید دست‌کم ۳۰ ثانیه از زمان فعلی جلوتر باشد.')
@@ -186,7 +189,7 @@ if "const [participantCounts" not in directory:
     setVirtualBusy(true)
     setVirtualError('')
     try {
-      const { data, error } = await supabase.rpc('create_virtual_contest', {
+      const { data, error } = await client.rpc('create_virtual_contest', {
         p_exam_id: virtualTarget.id,
         p_starts_at: start.toISOString(),
       })
@@ -198,7 +201,7 @@ if "const [participantCounts" not in directory:
       const rows = await refreshVirtualSessions()
       let created = rows.find((item) => item.id === virtualId) || null
       if (!created && virtualId) {
-        const { data: directRow } = await supabase.from('exams').select('*').eq('id', virtualId).maybeSingle()
+        const { data: directRow } = await client.from('exams').select('*').eq('id', virtualId).maybeSingle()
         if (directRow) created = directRow as Exam
       }
       if (!created) {
