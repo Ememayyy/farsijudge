@@ -110,6 +110,55 @@ def edit_welcome(block: str) -> str:
 edit_component("Dashboard", "\nfunction StatusBadge(", edit_dashboard)
 edit_component("WelcomePage", "\nfunction RegistrationPage(", edit_welcome)
 
+public_contest_component = r'''
+function PublicContestDirectory({ exams, now, onLogin, onRegister, onParticipants, onReviewQuestions, onLeaderboard }: {
+  exams: Exam[]; now: number; onLogin: () => void; onRegister: () => void
+  onParticipants: (exam: Exam) => void; onReviewQuestions: (exam: Exam) => void; onLeaderboard: (exam: Exam) => void
+}) {
+  const [query, setQuery] = useState('')
+  const [filter, setFilter] = useState<'all' | 'upcoming' | 'active' | 'ended'>('all')
+  const publicExams = exams.filter((exam) => exam.is_published)
+  const upcoming = publicExams.filter((exam) => getStatus(exam, now) === 'upcoming')
+  const active = publicExams.filter((exam) => getStatus(exam, now) === 'active')
+  const ended = publicExams.filter((exam) => getStatus(exam, now) === 'ended')
+  const visible = (filter === 'upcoming' ? upcoming : filter === 'active' ? active : filter === 'ended' ? ended : publicExams)
+    .filter((exam) => (exam.title + ' ' + (exam.description || '') + ' ' + (exam.tags || []).join(' ')).toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))
+    .sort((a, b) => new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime())
+  return <div className="oj-public-home">
+    <header className="oj-public-header">
+      <a className="oj-brand" href={import.meta.env.BASE_URL}><span className="oj-brand-mark"><img src={import.meta.env.BASE_URL + 'fj-logo.svg'} alt="FJ" /></span><span><b>فارسی جاج</b><small>ONLINE JUDGE & CONTESTS</small></span></a>
+      <nav className="oj-public-nav"><a href={import.meta.env.BASE_URL}>خانه</a><a className="active" href="#contest-directory">مسابقه‌ها</a></nav>
+      <div className="oj-public-actions"><button className="oj-login-button" onClick={onLogin}>ورود</button><button className="oj-signup-button" onClick={onRegister}>ساخت حساب <ArrowLeft size={15} /></button></div>
+    </header>
+    <main className="oj-public-main">
+      <section id="contest-directory" className="oj-public-directory">
+        <div className="oj-public-directory-heading"><div><div className="oj-overline">CONTEST DIRECTORY</div><h1>فهرست مسابقه‌ها</h1><p>مسابقه‌های منتشرشده، رقابت‌های پیش‌رو و آرشیو نتایج</p></div><label className="oj-search"><Search size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="جست‌وجوی عنوان یا موضوع..." /></label></div>
+        <div className="oj-directory-toolbar"><div className="oj-filter-tabs">{([['all','همه'],['upcoming','پیش‌رو'],['active','فعال'],['ended','پایان‌یافته']] as const).map(([value,label]) => <button key={value} className={filter === value ? 'active' : ''} onClick={() => setFilter(value)}>{label}<span>{value === 'all' ? publicExams.length : value === 'upcoming' ? upcoming.length : value === 'active' ? active.length : ended.length}</span></button>)}</div><span className="oj-results-count">{fa(visible.length)} مسابقه</span></div>
+        <div className="oj-public-contest-list">
+          {visible.map((exam) => {
+            const status = getStatus(exam, now)
+            return <article className="oj-public-contest-row" key={exam.id}>
+              <div className="oj-public-contest-indicator"><StatusBadge status={status} /></div>
+              <div className="oj-public-contest-copy"><b>{exam.title}</b><p>{exam.description || 'مسابقهٔ علمی فارسی جاج'}</p><ContestTagList tags={exam.tags} compact /><small><CalendarDays size={12} />{dateText(exam.starts_at)} · {fa(exam.duration_minutes)} دقیقه</small></div>
+              <div className="oj-public-contest-actions">
+                {status === 'ended'
+                  ? <><button onClick={() => onReviewQuestions(exam)}>صورت سؤال</button><button onClick={() => onLeaderboard(exam)}>رتبه‌بندی</button></>
+                  : <button className="primary" onClick={status === 'upcoming' ? onRegister : onLogin}>{status === 'upcoming' ? 'ثبت‌نام' : 'ورود به مسابقه'} <ArrowLeft size={14} /></button>}
+                <button onClick={() => onParticipants(exam)}><Users size={14} />شرکت‌کنندگان</button>
+              </div>
+            </article>
+          })}
+          {visible.length === 0 && <div className="oj-empty-state"><CalendarDays size={25} /><b>{publicExams.length ? 'مسابقه‌ای با این مشخصات پیدا نشد' : 'هنوز مسابقه‌ای منتشر نشده است'}</b><p>فیلتر یا عبارت جست‌وجو را تغییر بده یا بعداً دوباره سر بزن.</p></div>}
+        </div>
+      </section>
+    </main>
+    <footer className="oj-public-footer"><b>FARSI JUDGE</b><span>پلتفرمی برای فکر کردن، رقابت کردن و پیشرفت.</span><span>© {new Date().getFullYear()} FarsiJudge</span></footer>
+  </div>
+}
+'''
+if "function PublicContestDirectory(" not in s:
+    once("function WelcomePage(", public_contest_component + "\nfunction WelcomePage(", "standalone public contest directory component")
+
 # Wire participant actions from both contest directories to the App-level route.
 once(
     "onLeaderboard={(exam) => { setSelectedPublicExam(exam); setPage('leaderboard') }}",
@@ -119,9 +168,25 @@ once(
 )
 # /contests is the signed-in contest dashboard and the public contest catalogue.
 once(
+    '<a href="#oj-public-contests">مسابقه‌ها</a>',
+    '<a href={import.meta.env.BASE_URL + "contests"}>مسابقه‌ها</a>',
+    "public navigation uses dedicated contests route"
+)
+once(
     "if (!isLoggedIn && page === 'welcome') {",
-    "if (!isLoggedIn && (page === 'welcome' || page === 'contests')) {",
-    "public contest directory route"
+    """if (!isLoggedIn && page === 'contests') {
+    return <PublicContestDirectory
+      exams={exams} now={now}
+      onLogin={() => { setAuthMode('login'); setPage('auth') }}
+      onRegister={() => { setAuthMode('register'); setPage('auth') }}
+      onParticipants={(exam) => { setSelectedParticipantsExam(exam); setPage('participants') }}
+      onReviewQuestions={(exam) => { setSelectedPublicExam(exam); setPage('public-questions') }}
+      onLeaderboard={(exam) => { setSelectedPublicExam(exam); setPage('leaderboard') }}
+    />
+  }
+
+  if (!isLoggedIn && page === 'welcome') {""",
+    "standalone public contest directory route"
 )
 once(
     "{page === 'dashboard' && <Dashboard",
