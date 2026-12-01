@@ -170,7 +170,7 @@ if APP.is_file():
           "The final user-friendly interaction layer is missing.")
     check("parts.length === 0) return { page: 'contests', contestNumber: null, authMode: null }" in app,
           "Opening the app root must route to the contest workspace.")
-    check("results_release_at,announcement,tags,contest_number,created_at" in app,
+    check("results_release_at,announcement,tags,registration_mode,contest_number,created_at,created_by" in app,
           "Authenticated contest loading must include the numeric public identifier.")
 
     check("current === 'welcome' || current === 'auth' ? 'dashboard' : current" in app,
@@ -297,6 +297,10 @@ if APP.is_file():
           "Contest participant directory is missing from the public/dashboard UI.")
     check("question.statement" in app and "question statement" not in app.lower(),
           "Contest problem statements are not rendered in the live contest room.")
+    check("status === 'active' && <ExamQuestionStatements" in app,
+          "Live question statements must only render while the contest is active.")
+    check("points: '500'" in app and "امتیاز سؤال" in app,
+          "New questions must default to 500 points and use the امتیاز label.")
     check("registrationMode={adminRegistrationMode}" in app and "registration_mode" in app,
           "Contest designer is missing its registration policy selector.")
 
@@ -322,6 +326,25 @@ if contest_numbers_migration.is_file():
         "e.contest_number",
     ):
         check(required in numeric_sql, f"Migration 013 is missing numeric ID contract: {required}.")
+
+
+question_access_migration = MIGRATIONS / "014_question_visibility_and_scoring.sql"
+check(question_access_migration.is_file(), "Migration 014 question visibility and scoring is missing.")
+if question_access_migration.is_file():
+    question_access_sql = re.sub(r"\s+", " ", question_access_migration.read_text(encoding="utf-8")).lower()
+    for required in (
+        "alter column points set default 500",
+        "function public.can_view_exam_questions",
+        "create policy exam_questions_active_access",
+        "as restrictive",
+        "create policy exam_questions_active_access_guard",
+        "public.exam_registrations",
+        "public.exam_team_registrations",
+        "pg_catalog.now() >= e.starts_at",
+        "pg_catalog.now() < coalesce",
+        "revoke select on public.exam_questions from public, anon",
+    ):
+        check(required in question_access_sql, f"Migration 014 is missing question access contract: {required}.")
 
 contest_builder_migration = MIGRATIONS / "012_contest_builder_options.sql"
 check(contest_builder_migration.is_file(), "Migration 012 contest builder options is missing.")
@@ -393,7 +416,7 @@ except ImportError:
     if os.environ.get("REQUIRE_PGLAST") == "1":
         errors.append("pglast is required for SQL syntax checks but is not installed.")
 else:
-    for number in range(2, 14):
+    for number in range(2, 15):
         matches = sorted(MIGRATIONS.glob(f"{number:03d}_*.sql"))
         check(len(matches) == 1, f"Expected exactly one migration numbered {number:03d}.")
         if matches:
