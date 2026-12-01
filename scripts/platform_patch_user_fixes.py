@@ -118,17 +118,21 @@ team_end = s.find("\nfunction ProfilePage(", team_start)
 if team_start < 0 or team_end < 0:
     raise SystemExit("TeamPage component boundaries not found.")
 team = s[team_start:team_end]
-team = team.replace(
-    "onInvite, onRespond }: {",
-    "onInvite, onRespond, onRemoveMember, onDissolveTeam }: {",
-    1,
-)
-team = team.replace(
-    "  onRespond: (id: string, accept: boolean) => void\n}) {",
-    "  onRespond: (id: string, accept: boolean) => void\n"
-    "  onRemoveMember: (userId: string) => void; onDissolveTeam: () => void\n}) {",
-    1,
-)
+# Extend the actual TeamPage signature without discarding existing callbacks such as onLeave.
+sig_args_end = team.find("}: {", 0)
+sig_type_end = team.find("}) {", sig_args_end + 3) if sig_args_end >= 0 else -1
+if sig_args_end < 0 or sig_type_end < 0:
+    raise SystemExit("Could not parse TeamPage props signature.")
+args_block = team[:sig_args_end]
+type_block = team[sig_args_end + 3:sig_type_end]
+if "onRemoveMember" not in args_block:
+    if "onRespond" not in args_block:
+        raise SystemExit("Could not locate TeamPage callback destructuring.")
+    args_block = args_block.replace("onRespond", "onRespond, onRemoveMember, onDissolveTeam", 1)
+if "onRemoveMember:" not in type_block:
+    type_block += "\n  onRemoveMember: (userId: string) => void; onDissolveTeam: () => void"
+type_block = type_block.replace("onLeave: () => void", "onLeave: () => void | Promise<void>")
+team = args_block + "}: {" + type_block + team[sig_type_end:]
 member_role = """<span className="role-pill">{member.role === 'captain' ? 'کاپیتان' : 'عضو'}</span>"""
 if team.count(member_role) != 1:
     raise SystemExit("Team member role label anchor not found exactly once.")
