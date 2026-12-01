@@ -117,19 +117,6 @@ auth_start = s.find('<div className="auth-form-wrap">')
 if auth_start < 0:
     raise SystemExit("Authentication form wrapper not found.")
 
-def find_div_end(source: str, start: int) -> int:
-    import re
-    tags = re.compile(r"</?div\b[^>]*>")
-    depth = 0
-    for match in tags.finditer(source, start):
-        token = match.group(0)
-        if token.startswith("</"):
-            depth -= 1
-            if depth == 0:
-                return match.start()
-        elif not token.rstrip().endswith("/>"):
-            depth += 1
-    raise SystemExit("Could not locate the end of the authentication form wrapper.")
 
 if "fj-google-auth" not in s:
     google_section = r'''
@@ -164,8 +151,14 @@ if "fj-google-auth" not in s:
 '''
     # Place the alternate sign-in action inside the existing form branch so it
     # remains a single JSX child when the auth form is rendered conditionally.
-    wrapper_end = find_div_end(s, auth_start)
-    s = s[:wrapper_end] + google_section + s[wrapper_end:]
+    app_shell_start = s.find('return <div className="app-shell">', auth_start)
+    if app_shell_start < 0:
+        raise SystemExit("Could not locate the main application after the auth page.")
+    auth_root_close = s.rfind("</div>", auth_start, app_shell_start)
+    auth_wrapper_close = s.rfind("</div>", auth_start, auth_root_close)
+    if auth_root_close < 0 or auth_wrapper_close < 0:
+        raise SystemExit("Could not locate the closing auth wrapper.")
+    s = s[:auth_wrapper_close] + google_section + s[auth_wrapper_close:]
 
 css += r"""
 
