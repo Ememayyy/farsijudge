@@ -490,6 +490,23 @@ if blog_votes_migration.is_file():
     ):
         check(required in vote_sql, f"Migration 018 is missing voting contract: {required}.")
 
+team_management_migration = MIGRATIONS / "019_team_management.sql"
+check(team_management_migration.is_file(), "Migration 019 captain team management is missing.")
+if team_management_migration.is_file():
+    team_sql = re.sub(r"\\s+", " ", team_management_migration.read_text(encoding="utf-8")).lower()
+    for required in (
+        "add column if not exists disbanded_at timestamptz",
+        "create or replace function public.remove_team_member(p_user_id uuid)",
+        "create or replace function public.dissolve_team()",
+        "tm.role = 'captain'",
+        "status = 'cancelled'",
+        "delete from public.team_members",
+        "set disbanded_at = pg_catalog.now()",
+        "grant execute on function public.remove_team_member(uuid) to authenticated",
+        "grant execute on function public.dissolve_team() to authenticated",
+    ):
+        check(required in team_sql, f"Migration 019 is missing team-management contract: {required}.")
+
 # Parse every SQL migration with PostgreSQL's grammar parser in CI.
 try:
     from pglast import parse_sql
@@ -497,7 +514,7 @@ except ImportError:
     if os.environ.get("REQUIRE_PGLAST") == "1":
         errors.append("pglast is required for SQL syntax checks but is not installed.")
 else:
-    for number in range(2, 19):
+    for number in range(2, 20):
         matches = sorted(MIGRATIONS.glob(f"{number:03d}_*.sql"))
         check(len(matches) == 1, f"Expected exactly one migration numbered {number:03d}.")
         if matches:
