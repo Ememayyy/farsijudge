@@ -76,29 +76,36 @@ def edit_component(name: str, end_marker: str, edit):
     block = edit(block)
     s = s[:start] + block + s[end:]
 
-def edit_dashboard(block: str) -> str:
-    block = block.replace("onReviewQuestions, onLeaderboard }:", "onReviewQuestions, onLeaderboard, onParticipants }:", 1)
-    block = block.replace(
-        "onReviewQuestions: (exam: Exam) => void; onLeaderboard: (exam: Exam) => void",
-        "onReviewQuestions: (exam: Exam) => void; onLeaderboard: (exam: Exam) => void; onParticipants: (exam: Exam) => void",
-        1
-    )
+def add_participant_callback(block: str, component_name: str) -> str:
+    signature = re.search(r"(function " + component_name + r"\(\{)([^}]*)(\}\s*:\s*\{)", block)
+    if not signature:
+        raise SystemExit("Could not parse " + component_name + " component props.")
+    params = signature.group(2)
+    if not re.search(r"\bonParticipants\b", params):
+        params = params.rstrip() + ", onParticipants"
+        block = block[:signature.start(2)] + params + block[signature.end(2):]
+
+    signature = re.search(r"(function " + component_name + r"\(\{)([^}]*)(\}\s*:\s*\{)", block)
+    close = re.search(r"\}\s*\)\s*\{", block[signature.end():])
+    if not close:
+        raise SystemExit("Could not find " + component_name + " prop type boundary.")
+    type_end = signature.end() + close.start()
+    type_body = block[signature.end():type_end]
+    if "onParticipants:" not in type_body:
+        block = block[:type_end].rstrip() + "; onParticipants: (exam: Exam) => void " + block[type_end:]
+
     block = block.replace("  const [participantsExam, setParticipantsExam] = useState<Exam | null>(null)\n", "", 1)
     block = block.replace("  if (participantsExam) return <ContestParticipantsPanel exam={participantsExam} onBack={() => setParticipantsExam(null)} />\n", "", 1)
     block = block.replace("setParticipantsExam(exam)", "onParticipants(exam)")
+    if "onParticipants(exam)" in block and "onParticipants" not in params:
+        raise SystemExit(component_name + " participant callback is not destructured.")
     return block
 
+def edit_dashboard(block: str) -> str:
+    return add_participant_callback(block, "Dashboard")
+
 def edit_welcome(block: str) -> str:
-    block = block.replace("onReviewQuestions, onLeaderboard }:", "onReviewQuestions, onLeaderboard, onParticipants }:", 1)
-    block = block.replace(
-        "onReviewQuestions: (exam: Exam) => void; onLeaderboard: (exam: Exam) => void",
-        "onReviewQuestions: (exam: Exam) => void; onLeaderboard: (exam: Exam) => void; onParticipants: (exam: Exam) => void",
-        1
-    )
-    block = block.replace("  const [participantsExam, setParticipantsExam] = useState<Exam | null>(null)\n", "", 1)
-    block = block.replace("  if (participantsExam) return <ContestParticipantsPanel exam={participantsExam} onBack={() => setParticipantsExam(null)} />\n", "", 1)
-    block = block.replace("setParticipantsExam(exam)", "onParticipants(exam)")
-    return block
+    return add_participant_callback(block, "WelcomePage")
 
 edit_component("Dashboard", "\nfunction StatusBadge(", edit_dashboard)
 edit_component("WelcomePage", "\nfunction RegistrationPage(", edit_welcome)
