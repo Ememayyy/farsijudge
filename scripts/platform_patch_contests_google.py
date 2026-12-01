@@ -147,18 +147,14 @@ if "fj-google-auth" not in s:
             </svg>
             ادامه با حساب گوگل
           </button>
-        </div>
+        </div>}
 '''
-    # Place the alternate sign-in action inside the existing form branch so it
-    # remains a single JSX child when the auth form is rendered conditionally.
+    # Place the alternate sign-in action inside the existing auth card.
     app_shell_start = s.find('return <div className', auth_start)
     while app_shell_start >= 0 and 'app-shell' not in s[app_shell_start:app_shell_start + 220]:
         app_shell_start = s.find('return <div className', app_shell_start + 1)
     if app_shell_start < 0:
         raise SystemExit("Could not locate the main application after the auth page.")
-    print("AUTH_REGION_DEBUG_BEGIN")
-    print(s[auth_start:app_shell_start][-5000:])
-    print("AUTH_REGION_DEBUG_END")
     auth_root_close = s.rfind("</div>", auth_start, app_shell_start)
     auth_wrapper_close = s.rfind("</div>", auth_start, auth_root_close)
     if auth_root_close < 0 or auth_wrapper_close < 0:
