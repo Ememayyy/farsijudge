@@ -179,8 +179,22 @@ if APP.is_file():
           "Public blog home, article page and admin editor are required.")
     check("fontSize" in app and "command('insertHTML'" in app and "blog_post_tags" in app and "get_public_blog_posts" in app,
           "Rich blog formatting, URL images and independent blog tags are required.")
-    check("fj-app-section-nav" in app and "بخش‌های اصلی" in app and "مدیریت بلاگ" in app,
-          "Home/contest section navigation and mobile admin blog link are required.")
+    check("fj-app-section-nav" in app and "بخش‌های اصلی" in app and "داشبورد" in app and "مدیریت کاربران" in app,
+          "Home/dashboard navigation and separate user management are required.")
+    check("function AdminUsersPage(" in app and "admin_list_users" in app and "admin_set_user_suspension" in app and "admin_update_user_features" in app and "admin_delete_user" in app,
+          "Secure user administration controls are missing.")
+    check("document.title = 'FarsiJudge - ' + section" in app,
+          "The browser title must show the current FarsiJudge section.")
+    check("function HomeIntroduction(" in app and "fj-home-introduction" in app and "FARSI JUDGE JOURNAL" not in app,
+          "The redesigned home page must include a Persian introduction.")
+    check("در حال برگزاری" in app and "مسابقه‌های آینده" in app and "مسابقه‌های برگزارشده" in app and "oj-filter-tabs" not in app,
+          "Contest list must use three fixed schedule partitions instead of filter tabs.")
+    check("ProfileSettings profile={profile} onSaved={setProfile}" in app and "window.location.reload()" not in app,
+          "Display-name changes must refresh the profile in-place and verify the saved value.")
+    check("نمره" not in app,
+          "Visible score terminology must use امتیاز rather than نمره.")
+    check("مدیریت بلاگ" not in app and "مدیریت نوشته‌ها" in app,
+          "Blog administration must be reachable from the home section without a separate admin menu.")
     check("fj-auth-page" in app and ".fj-auth-page" in full_redesign_css,
           "The revised authentication page layout is missing.")
     check("results_release_at,announcement,tags,registration_mode,contest_number,created_at,created_by" in app,
@@ -196,7 +210,7 @@ if APP.is_file():
     full_redesign_css = (ROOT / "src" / "style.css").read_text(encoding="utf-8")
     for layout_contract in (".oj-public-home", ".oj-public-header", ".oj-dashboard", ".oj-contest-row", ".oj-app-shell .sidebar", ".auth-shell", ".oj-app-shell .exam-heading-panel", "@media(max-width:700px)"):
         check(layout_contract in full_redesign_css, f"Full redesign responsive layout is missing: {layout_contract}.")
-    for content_contract in ("CONTEST WORKSPACE", "فهرست مسابقه‌ها", "مسابقه‌های عمومی", "مسابقهٔ پیش‌رو"):
+    for content_contract in ("مسابقه‌ها و تمرین", "فهرست مسابقه‌ها", "مسابقه‌های عمومی", "مسابقهٔ پیش‌رو"):
         check(content_contract in app, f"Full redesign content contract is missing: {content_contract}.")
     mobile_css = full_redesign_css[full_redesign_css.find("FJ MOBILE-FIRST NAVIGATION v3"):]
     check(bool(mobile_css), "Final mobile-first overrides are missing.")
