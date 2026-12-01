@@ -265,8 +265,7 @@ elif "className=\"fj-virtual-action\"" not in directory:
 
 # Show the user's scheduled/running/completed private attempts separately from public contests.
 virtual_section_anchor = "      </section>\n    </main>"
-virtual_section = r'''      </section>
-      {isLoggedIn && virtualSessions.length > 0 && <section className="fj-virtual-sessions">
+virtual_section = r'''      {isLoggedIn && virtualSessions.length > 0 && <section className="fj-virtual-sessions">
         <header><div><span>PRIVATE PRACTICE</span><h2>شبیه‌سازی‌های من</h2><p>این تلاش‌ها خصوصی‌اند و در رتبه‌بندی مسابقهٔ اصلی ثبت نمی‌شوند.</p></div><b>{fa(virtualSessions.length)} شبیه‌سازی</b></header>
         <div className="fj-virtual-session-list">{virtualSessions.map((item) => {
           const status = getStatus(item, now)
