@@ -179,8 +179,14 @@ if APP.is_file():
           "Public blog home, article page and admin editor are required.")
     check("fontSize" in app and "command('insertHTML'" in app and "blog_post_tags" in app and "get_public_blog_posts" in app,
           "Rich blog formatting, URL images and independent blog tags are required.")
-    check("fj-app-section-nav" in app and "بخش‌های اصلی" in app and "داشبورد" in app and "مدیریت کاربران" in app,
-          "Home/dashboard navigation and separate user management are required.")
+    check("fj-app-section-nav" not in app and "className=\"side-nav\"" in app and all(label in app for label in ("خانه", "داشبورد", "مسابقات", "مطالب", "مدیریت کاربران")),
+          "The persistent unified navigation must expose all destinations from the top bar and mobile drawer.")
+    check("function BlogNavigation(" in app and "function BlogVoteControls(" in app and "vote_blog_post" in app and "upvotes" in app and "downvotes" in app and "my_vote" in app,
+          "The مطالب section must include persistent navigation and functional upvote/downvote controls.")
+    check("page === 'participants' && selectedParticipantsExam" in app and "fj-review-standalone" in app,
+          "Participant and contest review routes must preserve the global navigation.")
+    check("parts[0] === 'dashboard'" in app and "return '/dashboard'" in app and "parts[0] === 'posts'" in app and "return '/posts'" in app,
+          "Dashboard and مطالب must have independent, addressable routes.")
     check("function AdminUsersPage(" in app and "admin_list_users" in app and "admin_set_user_suspension" in app and "admin_update_user_features" in app and "admin_delete_user" in app,
           "Secure user administration controls are missing.")
     check("document.title = 'FarsiJudge - ' + section" in app,
@@ -194,8 +200,8 @@ if APP.is_file():
           "Display-name changes must refresh the profile in-place and verify the saved value.")
     check("نمره" not in app,
           "Visible score terminology must use امتیاز rather than نمره.")
-    check("مدیریت بلاگ" not in app and "مدیریت نوشته‌ها" in app,
-          "Blog administration must be reachable from the home section without a separate admin menu.")
+    check("مدیریت بلاگ" not in app and "مدیریت مطالب" in app,
+          "Post administration must be reachable from the مطالب section.")
     check("fj-auth-page" in app and ".fj-auth-page" in full_redesign_css,
           "The revised authentication page layout is missing.")
     check("results_release_at,announcement,tags,registration_mode,contest_number,created_at,created_by" in app,
@@ -457,6 +463,27 @@ if migration_path.is_file():
     check("function public.get_my_team_pending_invitation_count" in sql,
           "Migration 010 is missing the secure team pending-invitation count RPC.")
 
+blog_votes_migration = MIGRATIONS / "018_blog_post_votes.sql"
+check(blog_votes_migration.is_file(), "Migration 018 secure post voting is missing.")
+if blog_votes_migration.is_file():
+    vote_sql = re.sub(r"\\s+", " ", blog_votes_migration.read_text(encoding="utf-8")).lower()
+    for required in (
+        "create table if not exists public.blog_post_votes",
+        "primary key (post_id, user_id)",
+        "create or replace function public.vote_blog_post",
+        "p_vote not in (-1, 0, 1)",
+        "p.is_published = true",
+        "on conflict (post_id, user_id)",
+        "drop function if exists public.get_public_blog_posts()",
+        "upvotes integer",
+        "downvotes integer",
+        "my_vote smallint",
+        "grant execute on function public.vote_blog_post(uuid, smallint) to authenticated",
+        "grant execute on function public.get_public_blog_posts() to anon, authenticated",
+        "revoke all on public.blog_post_votes from public, anon, authenticated",
+    ):
+        check(required in vote_sql, f"Migration 018 is missing voting contract: {required}.")
+
 # Parse every SQL migration with PostgreSQL's grammar parser in CI.
 try:
     from pglast import parse_sql
@@ -464,7 +491,7 @@ except ImportError:
     if os.environ.get("REQUIRE_PGLAST") == "1":
         errors.append("pglast is required for SQL syntax checks but is not installed.")
 else:
-    for number in range(2, 16):
+    for number in range(2, 19):
         matches = sorted(MIGRATIONS.glob(f"{number:03d}_*.sql"))
         check(len(matches) == 1, f"Expected exactly one migration numbered {number:03d}.")
         if matches:
