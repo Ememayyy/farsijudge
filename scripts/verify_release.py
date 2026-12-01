@@ -175,6 +175,12 @@ if APP.is_file():
           "Contest detail page must expose pre-start registration to users who are not registered.")
     check("parts[0] === 'home'" in app and "parts[0] === 'contests'" in app and "return '/home'" in app,
           "Home and contest directory must be separate, addressable sections.")
+    check("function BlogVoteControls(" in app and "vote_blog_post" in app and "upvotes" in app and "downvotes" in app and "my_vote" in app,
+          "The مطالب section must include upvote/downvote controls and vote totals.")
+    check("function BlogNavigation(" in app and "مطالب" in app and "داشبورد" in app and "مسابقات" in app,
+          "The persistent unified navigation must expose all destinations.")
+    check("parts[0] === 'dashboard'" in app and "return '/dashboard'" in app and "parts[0] === 'posts'" in app and "return '/posts'" in app,
+          "Dashboard and مطالب must have independent addressable routes.")
     check("function BlogHomePage(" in app and "function BlogPostPage(" in app and "function BlogAdminPage(" in app,
           "Public blog home, article page and admin editor are required.")
     check("fontSize" in app and "command('insertHTML'" in app and "blog_post_tags" in app and "get_public_blog_posts" in app,
