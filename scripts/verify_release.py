@@ -156,8 +156,8 @@ if APP.is_file():
           "Active route and selected contest must survive tab suspension or reload.")
     for route_contract in ("parseAppPath", "currentRouteUrl", "window.addEventListener('popstate', onPopState)", "window.history.pushState", "selectedParticipantsExam", "pendingRoute", "/contests/", "/leaderboard", "/participants", "/questions", "/admin", "/profile", "/team"):
         check(route_contract in app, f"Browser routing is missing route contract: {route_contract}.")
-    check("(page === 'dashboard' || page === 'contests')" in app,
-          "The /contests route must render the existing contest dashboard.")
+    check("page === 'dashboard' && <Dashboard" in app and "page === 'contests' && <PublicContestDirectory" in app,
+          "Dashboard and the contest directory must remain separate, addressable pages.")
     check("onParticipants(exam)" in app and "page === 'participants'" in app,
           "The participant directory must be reachable as a first-class route.")
     for numeric_route_contract in ("contest_number?: number", "contestNumber: number", "exam.contest_number", "Number(item.contest_number)", "contestPath", "page: 'contests', contestNumber: null"):
