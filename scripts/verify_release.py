@@ -156,13 +156,15 @@ if APP.is_file():
           "Active route and selected contest must survive tab suspension or reload.")
     for route_contract in ("parseAppPath", "currentRouteUrl", "window.addEventListener('popstate', onPopState)", "window.history.pushState", "selectedParticipantsExam", "pendingRoute", "/contests/", "/leaderboard", "/participants", "/questions", "/admin", "/profile", "/team"):
         check(route_contract in app, f"Browser routing is missing route contract: {route_contract}.")
-    check("page === 'dashboard' && <Dashboard" in app and "page === 'contests' && <PublicContestDirectory" in app,
-          "Legacy dashboard content and the single contests directory must both compile.")
-    check("if (parts[0] === 'dashboard') return { page: 'dashboard'" in app
-          and "{ page: 'dashboard', label: 'داشبورد'" in app
-          and "onNavigate('dashboard')" in app
-          and "return '/dashboard'" in app,
-          "The independent Dashboard page, route and navigation must be restored.")
+    check("page === 'dashboard' && <Dashboard" not in app and "function Dashboard(" not in app
+          and "page === 'contests' && <PublicContestDirectory" in app,
+          "The Dashboard component must be fully removed while the contests directory remains.")
+    check("if (parts[0] === 'dashboard') return { page: 'contests'" in app
+          and "{ page: 'dashboard', label: 'داشبورد'" not in app
+          and "onNavigate('dashboard')" not in app
+          and "setPage('dashboard')" not in app
+          and "return '/dashboard'" not in app,
+          "Legacy Dashboard links must redirect to مسابقات without exposing a Dashboard page.")
     check("supabase.auth.signInWithOAuth" not in app and "provider: 'google'" not in app
           and "ادامه با حساب گوگل" not in app,
           "Google OAuth controls must be removed from the sign-in page.")
@@ -198,22 +200,24 @@ if APP.is_file():
           "Home and contest directory must be separate, addressable sections.")
     check("function BlogVoteControls(" in app and "vote_blog_post" in app and "upvotes" in app and "downvotes" in app and "my_vote" in app,
           "The مطالب section must include upvote/downvote controls and vote totals.")
-    check("function BlogNavigation(" in app and "مطالب" in app and "داشبورد" in app and "مسابقات" in app,
+    check("function BlogNavigation(" in app and "مطالب" in app and "داشبورد" not in app and "مسابقات" in app,
           "The persistent unified navigation must expose all destinations.")
-    check("parts[0] === 'dashboard'" in app and "return '/dashboard'" in app and "parts[0] === 'posts'" in app and "return '/posts'" in app,
-          "Dashboard and مطالب must keep their independent canonical routes.")
+    check("parts[0] === 'dashboard'" in app and "return '/contests'" in app and "return '/dashboard'" not in app
+          and "parts[0] === 'posts'" in app and "return '/posts'" in app,
+          "Legacy Dashboard URLs must redirect to مسابقات and مطالب must keep its own route.")
     check("function BlogHomePage(" in app and "function BlogPostPage(" in app and "function BlogAdminPage(" in app,
           "Public blog home, article page and admin editor are required.")
     check("fontSize" in app and "command('insertHTML'" in app and "blog_post_tags" in app and "get_public_blog_posts" in app,
           "Rich blog formatting, URL images and independent blog tags are required.")
-    check("fj-app-section-nav" not in app and "className=\"side-nav\"" in app and all(label in app for label in ("خانه", "داشبورد", "مسابقات", "مطالب", "مدیریت کاربران")),
+    check("fj-app-section-nav" not in app and "className=\"side-nav\"" in app and all(label in app for label in ("خانه", "مسابقات", "مطالب", "مدیریت کاربران")),
           "The persistent unified navigation must expose all destinations from the top bar and mobile drawer.")
     check("function BlogNavigation(" in app and "function BlogVoteControls(" in app and "vote_blog_post" in app and "upvotes" in app and "downvotes" in app and "my_vote" in app,
           "The مطالب section must include persistent navigation and functional upvote/downvote controls.")
     check("page === 'participants' && selectedParticipantsExam" in app and "fj-review-standalone" in app,
           "Participant and contest review routes must preserve the global navigation.")
-    check("parts[0] === 'dashboard'" in app and "return '/dashboard'" in app and "parts[0] === 'posts'" in app and "return '/posts'" in app,
-          "Dashboard and مطالب must keep their independent canonical routes.")
+    check("parts[0] === 'dashboard'" in app and "return '/contests'" in app and "return '/dashboard'" not in app
+          and "parts[0] === 'posts'" in app and "return '/posts'" in app,
+          "Legacy Dashboard URLs must redirect to مسابقات and مطالب must keep its own route.")
     check("function AdminUsersPage(" in app and "admin_list_users" in app and "admin_set_user_suspension" in app and "admin_update_user_features" in app and "admin_delete_user" in app,
           "Secure user administration controls are missing.")
     check("document.title = 'FarsiJudge - ' + section" in app,
