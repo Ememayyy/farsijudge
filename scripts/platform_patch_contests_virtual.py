@@ -306,7 +306,7 @@ modal = r'''
   </div>}
 '''
 if "fj-virtual-modal-backdrop" not in directory:
-    root_close = directory.rfind("  </div>\\n}")
+    root_close = directory.rfind("  </div>\n}")
     if root_close < 0:
         raise SystemExit("Could not locate the directory root closing element for the schedule dialog.")
     directory = directory[:root_close] + "\n" + modal + directory[root_close:]
