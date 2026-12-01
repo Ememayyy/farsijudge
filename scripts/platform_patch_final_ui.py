@@ -39,21 +39,31 @@ directory, removed_counts = participant_button.subn("", directory, count=1)
 if removed_counts != 1 and "fj-contest-participant-inline" not in directory:
     raise SystemExit(f"Expected one participant counter in the action group, found {removed_counts}.")
 
-title_anchor = '<div className="fj-public-contest-title"><b>{exam.title}</b>'
-inline_counter = """<div className="fj-public-contest-title"><b>{exam.title}</b><button type="button" className="fj-contest-participant-count fj-contest-participant-inline" onClick={() => onParticipants(exam)} aria-label={'نمایش ثبت‌نام‌کنندگان ' + exam.title} title="نمایش ثبت‌نام‌کنندگان"><span>#</span><b>{fa(participantCounts[exam.id] || 0)}</b></button>"""
-if title_anchor in directory:
-    directory = directory.replace(title_anchor, inline_counter, 1)
-elif "fj-contest-participant-inline" not in directory:
-    raise SystemExit("Could not locate the contest title row for the participant counter.")
+participant_counter = """<button type="button" className="fj-contest-participant-count fj-contest-participant-inline" onClick={() => onParticipants(exam)} aria-label={'نمایش ثبت‌نام‌کنندگان ' + exam.title} title="نمایش ثبت‌نام‌کنندگان"><span>#</span><b>{fa(participantCounts[exam.id] || 0)}</b></button>"""
+if "fj-contest-participant-inline" not in directory:
+    title_markup = "<b>{exam.title}</b>"
+    if directory.count(title_markup) != 1:
+        raise SystemExit(f"Could not uniquely locate contest title; found {directory.count(title_markup)} matches.")
+    if 'className="fj-public-contest-title"' in directory:
+        directory = directory.replace(title_markup, title_markup + participant_counter, 1)
+    else:
+        directory = directory.replace(title_markup, '<div className="fj-public-contest-title">' + title_markup + participant_counter + '</div>', 1)
 
-# 3) Remove the text-labelled active-contest entry button. The compact arrow
-# action already opens the contest and remains in the same row.
-active_entry = re.compile(
-    r"\{status === 'active' && <button[^>]*className=\"primary fj-contest-enter-button\"[\s\S]*?</button>\}"
-)
-directory, removed_entry = active_entry.subn("", directory, count=1)
-if removed_entry != 1 and "fj-contest-enter-button" in directory:
-    raise SystemExit("The text-labelled active contest entry button was not safely removed.")
+# Remove text-labelled contest-entry buttons. The icon-only arrow inserted in
+# the row remains the sole action that opens the contest.
+for entry_class in ("fj-contest-enter-button", "fj-contest-open-upcoming"):
+    pattern = re.compile(
+        r'<button\b(?=[^>]*className="[^"]*' + re.escape(entry_class) + r'[^"]*")[^>]*>[\s\S]*?</button>'
+    )
+    directory, _ = pattern.subn("", directory)
+for entry_label in ("ورود به مسابقه", "مشاهدهٔ مسابقه", "مشاهده مسابقه"):
+    pattern = re.compile(
+        r'<button\b(?=[^>]*onClick=)[^>]*>(?:(?!</button>)[\s\S])*?'
+        + re.escape(entry_label) + r'(?:(?!</button>)[\s\S])*?</button>'
+    )
+    directory, _ = pattern.subn("", directory)
+if any(label in directory for label in ("ورود به مسابقه", "مشاهدهٔ مسابقه", "مشاهده مسابقه")):
+    raise SystemExit("A text-labelled contest-entry action remains in the contest directory.")
 
 s = s[:dir_start] + directory + s[dir_end:]
 
