@@ -418,7 +418,7 @@ s = s.replace('FARSI JUDGE JOURNAL', 'تازه‌های فارسی جاج').repl
 # Ensure admins can actually navigate to the separate users screen.
 admin_nav_new = "{canManageContests && <button className={page === 'admin' ? 'nav-item selected' : 'nav-item'} onClick={() => setPage('admin')}><ShieldCheck size={19} />{isAdmin ? 'مدیریت مسابقه‌ها' : 'طراحی مسابقه'}</button>}"
 if admin_nav_new in s and "page === 'users' ? 'nav-item selected'" not in s:
-    s = s.replace(admin_nav_new, admin_nav_new + "\\n        {isAdmin && <button className={page === 'users' ? 'nav-item selected' : 'nav-item'} onClick={() => setPage('users')}><Users size={19} />مدیریت کاربران</button>}", 1)
+    s = s.replace(admin_nav_new, admin_nav_new + "\n        {isAdmin && <button className={page === 'users' ? 'nav-item selected' : 'nav-item'} onClick={() => setPage('users')}><Users size={19} />مدیریت کاربران</button>}", 1)
 
 app_path.write_text(s, encoding="utf-8")
 css_path.write_text(css, encoding="utf-8")
