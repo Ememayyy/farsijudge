@@ -173,7 +173,7 @@ if APP.is_file():
     check("savedSet.has(exam.id)" in app and "onToggleSaved(exam.id)" in app
           and "onAddToCalendar(exam)" in app and "fj-contest-saved-row" in app,
           "Contest rows must support persistent bookmarks, highlighted saved rows and calendar export.")
-    contest_directory = app.split("function PublicContestDirectory(", 1)[1].split("\\nfunction ", 1)[0] if "function PublicContestDirectory(" in app else ""
+    contest_directory = app.split("function PublicContestDirectory(", 1)[1].split("\nfunction ", 1)[0] if "function PublicContestDirectory(" in app else ""
     check("لغو ثبت‌نام" in contest_directory and "ثبت‌نام" in contest_directory and "fj-contest-unregister-action" in contest_directory
           and "شرکت‌کنندگان</button>" not in contest_directory,
           "Contest rows must keep register/unregister controls and remove the textual participants action.")
