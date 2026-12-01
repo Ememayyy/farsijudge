@@ -133,13 +133,15 @@ if "function HomeIntroduction(" not in s:
     if s.count(anchor) != 1:
         raise SystemExit("BlogHomePage insertion point not found")
     s = s.replace(anchor, home_intro + "\n" + anchor, 1)
-    # Insert the introduction immediately before the existing blog/home page.
-    m = re.search(r"\{page === 'home' && <BlogHomePage\b", s)
-    if not m:
-        m = re.search(r"\{page === 'home' && <BlogHomePage\b", s)
-    if not m:
-        raise SystemExit("BlogHomePage render route not found")
-    s = s[:m.start()] + "{page === 'home' && <HomeIntroduction onLogin={() => { setAuthMode('login'); setPage('auth') }} onRegister={() => { setAuthMode('register'); setPage('auth') }} />}\n        " + s[m.start():]
+    # Render the introduction inside the existing home/blog page.
+    home_start = s.index('function BlogHomePage(')
+    home_end = s.index('\nfunction BlogPostPage(', home_start)
+    home_block = s[home_start:home_end]
+    main_marker = '    <main className="fj-blog-main">'
+    if main_marker not in home_block:
+        raise SystemExit('BlogHomePage main container was not found')
+    home_block = home_block.replace(main_marker, main_marker + '\n      <HomeIntroduction onLogin={onLogin} onRegister={onContests} />', 1)
+    s = s[:home_start] + home_block + s[home_end:]
 
 # Keep blog editing reachable from the home/blog section, not as a separate admin sidebar item.
 s = re.sub(r"\{isAdmin\s*&&\s*<button\b(?:(?!</button>).)*مدیریت بلاگ(?:(?!</button>).)*</button>\s*\}", "", s, flags=re.S)
