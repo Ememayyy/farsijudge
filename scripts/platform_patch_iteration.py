@@ -419,6 +419,16 @@ admin_nav_new = "{canManageContests && <button className={page === 'admin' ? 'na
 if admin_nav_new in s and "page === 'users' ? 'nav-item selected'" not in s:
     s = s.replace(admin_nav_new, admin_nav_new + "\n        {isAdmin && <button className={page === 'users' ? 'nav-item selected' : 'nav-item'} onClick={() => setPage('users')}><Users size={19} />مدیریت کاربران</button>}", 1)
 
+# Resolve three TypeScript issues caused by retiring the old dashboard view.
+welcome_start = s.find('<WelcomePage')
+if welcome_start >= 0:
+    welcome_end = s.find('/>', welcome_start)
+    welcome_block = s[welcome_start:welcome_end if welcome_end >= 0 else len(s)]
+    welcome_block = welcome_block.replace("onRegister={(exam) => { if (isLoggedIn) chooseRegistration(exam); else { setAuthMode('register'); setPage('auth') } }}", "onRegister={() => { setAuthMode('register'); setPage('auth') }}")
+    s = s[:welcome_start] + welcome_block + s[welcome_end if welcome_end >= 0 else len(s):]
+s = s.replace("(page === 'dashboard' || page === 'contests') && <Dashboard", "page === 'dashboard' && <Dashboard")
+s = s.replace("function BlogNavigation({ theme, onToggleTheme, onHome, onContests, onLogin,", "function BlogNavigation({ theme, onToggleTheme, onHome, onLogin,")
+
 app_path.write_text(s, encoding="utf-8")
 css_path.write_text(css, encoding="utf-8")
 print("Applied dashboard removal, home introduction, points terminology, contest partitions, section titles and user administration UI.")
