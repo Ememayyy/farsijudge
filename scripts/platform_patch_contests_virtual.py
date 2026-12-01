@@ -74,15 +74,11 @@ if dashboard_start >= 0 and dashboard_end > dashboard_start:
 elif dashboard_start >= 0 or dashboard_end >= 0:
     raise SystemExit("Dashboard component boundaries are inconsistent.")
 
-# No page state or breadcrumb should still point at Dashboard.
-page_match = re.search(r"^type Page = (.+)$", s, re.M)
-if page_match:
-    page_values = [value.strip() for value in page_match.group(1).split("|")]
-    page_values = [value for value in page_values if value != "'dashboard'"]
-    s = s[:page_match.start()] + "type Page = " + " | ".join(page_values) + s[page_match.end():]
-s = re.sub(r"page === 'dashboard'\s*\?\s*'داشبورد'\s*:\s*", "", s)
-s = s.replace("page === 'contests' || page === 'dashboard' ? 'مسابقه‌ها'", "page === 'contests' ? 'مسابقات'")
-s = s.replace("page === 'contests' || page === 'dashboard' ? 'داشبورد'", "page === 'contests' ? 'مسابقات'")
+# Keep the legacy state literal in the type only so old snapshots can be safely
+# redirected; it has no renderer, navigation item or canonical URL.
+s = s.replace("page === 'dashboard' ? 'داشبورد' :", "page === 'dashboard' ? 'مسابقات' :")
+s = s.replace("page === 'dashboard' ? 'مسابقه‌ها' :", "page === 'dashboard' ? 'مسابقات' :")
+s = s.replace("page === 'contests' ? 'مسابقات' : page === 'contests' ? 'مسابقات' :", "page === 'contests' ? 'مسابقات' :")
 
 # Clean up any remaining legacy labels in breadcrumbs or back links.
 s = s.replace("داشبورد", "مسابقات")
@@ -112,9 +108,7 @@ function StatCard(props: any) {
 # Any remaining state comparisons or fallback values must resolve to مسابقات, never Dashboard.
 s = s.replace("page: 'dashboard'", "page: 'contests'")
 s = s.replace("return 'dashboard'", "return 'contests'")
-s = s.replace("page === 'dashboard'", "page === 'contests'")
 s = s.replace("'dashboard',", "")
-s = s.replace(" | 'dashboard'", "")
 
 # Remove the now-unused icon import where Dashboard was its only consumer.
 if s.count("LayoutDashboard") == 1:
