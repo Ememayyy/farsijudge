@@ -119,7 +119,7 @@ if auth_start < 0:
 
 def find_div_end(source: str, start: int) -> int:
     import re
-    tags = re.compile(r"</?div\\b[^>]*>")
+    tags = re.compile(r"</?div\b[^>]*>")
     depth = 0
     for match in tags.finditer(source, start):
         token = match.group(0)
