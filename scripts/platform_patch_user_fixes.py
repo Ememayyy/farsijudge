@@ -137,13 +137,13 @@ team = team.replace(
     member_role + """{team.role === 'captain' && member.role === 'member' && <button type="button" className="fj-team-remove-member" disabled={busy} onClick={() => onRemoveMember(member.user_id)}>حذف از تیم</button>}""",
     1,
 )
-team_note = """{team.role === 'captain' && <p className="muted small">هر تیم حداکثر یک کاپیتان و سه عضو دیگر دارد. پس از ثبت‌نام تیم در آزمون پیش‌رو، ترکیب اعضا تا پایان آزمون ثابت می‌ماند.</p>}"""
-if team.count(team_note) != 1:
-    raise SystemExit("Team captain guidance anchor not found exactly once.")
+dissolve_anchor = '    </section> : <section className="panel-card team-panel">'
+if team.count(dissolve_anchor) != 1:
+    raise SystemExit("Team section boundary for captain controls not found exactly once.")
 team = team.replace(
-    team_note,
-    team_note + "\n"
-    """      {team.role === 'captain' && <div className="fj-team-dissolve-row"><div><b>انحلال تیم</b><small>اعضای تیم و دعوت‌های باز حذف می‌شوند؛ سابقهٔ مسابقه‌ها و نتایج قبلی حفظ خواهد شد.</small></div><button type="button" className="fj-team-dissolve-button" disabled={busy} onClick={onDissolveTeam}>انحلال تیم</button></div>}""",
+    dissolve_anchor,
+    """      {team.role === 'captain' && <div className="fj-team-dissolve-row"><div><b>انحلال تیم</b><small>اعضای تیم و دعوت‌های باز حذف می‌شوند؛ سابقهٔ مسابقه‌ها و نتایج قبلی حفظ خواهد شد.</small></div><button type="button" className="fj-team-dissolve-button" disabled={busy} onClick={onDissolveTeam}>انحلال تیم</button></div>}
+    </section> : <section className="panel-card team-panel">""",
     1,
 )
 s = s[:team_start] + team + s[team_end:]
