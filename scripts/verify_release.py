@@ -346,6 +346,26 @@ if question_access_migration.is_file():
     ):
         check(required in question_access_sql, f"Migration 014 is missing question access contract: {required}.")
 
+blog_migration = MIGRATIONS / "015_blog_system.sql"
+check(blog_migration.is_file(), "Migration 015 independent blog system is missing.")
+if blog_migration.is_file():
+    blog_sql = re.sub(r"\\s+", " ", blog_migration.read_text(encoding="utf-8")).lower()
+    for required in (
+        "create table if not exists public.blog_posts",
+        "create table if not exists public.blog_tags",
+        "create table if not exists public.blog_post_tags",
+        "create or replace function public.get_public_blog_posts()",
+        "security definer",
+        "public.is_admin()",
+        "grant execute on function public.get_public_blog_posts() to anon, authenticated",
+        "created_by uuid",
+    ):
+        check(required in blog_sql, f"Migration 015 is missing blog security contract: {required}.")
+    public_function = blog_sql.split("create or replace function public.get_public_blog_posts()", 1)[1]
+    public_function = public_function.split("$;", 1)[0]
+    check("created_by" not in public_function and "author" not in public_function,
+          "Public blog RPC must not expose author identity.")
+
 contest_builder_migration = MIGRATIONS / "012_contest_builder_options.sql"
 check(contest_builder_migration.is_file(), "Migration 012 contest builder options is missing.")
 if contest_builder_migration.is_file():
@@ -416,7 +436,7 @@ except ImportError:
     if os.environ.get("REQUIRE_PGLAST") == "1":
         errors.append("pglast is required for SQL syntax checks but is not installed.")
 else:
-    for number in range(2, 15):
+    for number in range(2, 16):
         matches = sorted(MIGRATIONS.glob(f"{number:03d}_*.sql"))
         check(len(matches) == 1, f"Expected exactly one migration numbered {number:03d}.")
         if matches:
