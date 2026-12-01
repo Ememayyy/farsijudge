@@ -64,7 +64,7 @@ for asset_url in dict.fromkeys(assets):
     if status != 200 or not data:
         raise SystemExit(f"Published asset failed: HTTP {status} {asset_url}")
 
-for route in ("contests", "contests/route-smoke-test"):
+for route in ("contests", "contests/1"):
     route_url = urljoin(base_url, route)
     route_status, route_html = get(route_url)
     route_source = route_html.decode("utf-8", errors="replace")

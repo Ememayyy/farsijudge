@@ -159,6 +159,19 @@ if APP.is_file():
           "The /contests route must render the existing contest dashboard.")
     check("onParticipants(exam)" in app and "page === 'participants'" in app,
           "The participant directory must be reachable as a first-class route.")
+    for numeric_route_contract in ("contest_number?: number", "contestNumber: number", "exam.contest_number", "Number(item.contest_number)", "contestPath", "page: 'contests', contestNumber: null"):
+        check(numeric_route_contract in app, f"Numeric contest routing is missing: {numeric_route_contract}.")
+    check("fj-auth-visual" in app and "fj-auth-visual" in full_redesign_css,
+          "Large-screen authentication must have its own visual panel.")
+    check("oj-countdown-unit" in app and ".oj-countdown-unit" in full_redesign_css,
+          "The graphical countdown component or its styles are missing.")
+    check("FJ UX FRIENDLY FINISH v1" in full_redesign_css,
+          "The final user-friendly interaction layer is missing.")
+    check("parts.length === 0) return { page: 'contests', contestNumber: null, authMode: null }" in app,
+          "Opening the app root must route to the contest workspace.")
+    check("results_release_at,announcement,tags,contest_number,created_at" in app,
+          "Authenticated contest loading must include the numeric public identifier.")
+
     check("current === 'welcome' || current === 'auth' ? 'dashboard' : current" in app,
           "Session hydration must not overwrite a restored in-app route.")
     check("onReviewQuestions(exam)" in app and "onLeaderboard(exam)" in app,
@@ -295,6 +308,20 @@ if team_migration_path.is_file():
     check("v_members + v_pending >= 4" in team_sql,
           "Database invitation trigger does not enforce the four-person capacity.")
 
+contest_numbers_migration = MIGRATIONS / "013_contest_numbers.sql"
+check(contest_numbers_migration.is_file(), "Migration 013 numeric contest IDs is missing.")
+if contest_numbers_migration.is_file():
+    numeric_sql = re.sub(r"\s+", " ", contest_numbers_migration.read_text(encoding="utf-8")).lower()
+    for required in (
+        "create sequence if not exists public.exams_contest_number_seq",
+        "add column if not exists contest_number bigint",
+        "row_number() over (order by created_at asc nulls first, id asc)",
+        "unique (contest_number)",
+        "contest_number bigint",
+        "e.contest_number",
+    ):
+        check(required in numeric_sql, f"Migration 013 is missing numeric ID contract: {required}.")
+
 contest_builder_migration = MIGRATIONS / "012_contest_builder_options.sql"
 check(contest_builder_migration.is_file(), "Migration 012 contest builder options is missing.")
 if contest_builder_migration.is_file():
@@ -365,7 +392,7 @@ except ImportError:
     if os.environ.get("REQUIRE_PGLAST") == "1":
         errors.append("pglast is required for SQL syntax checks but is not installed.")
 else:
-    for number in range(2, 13):
+    for number in range(2, 14):
         matches = sorted(MIGRATIONS.glob(f"{number:03d}_*.sql"))
         check(len(matches) == 1, f"Expected exactly one migration numbered {number:03d}.")
         if matches:

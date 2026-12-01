@@ -8,7 +8,7 @@ https://ememayyy.github.io/farsijudge/
 
 ## مسیرهای مستقل سایت
 
-رابط کاربری از مسیرهای داخلی مرورگر استفاده می‌کند و همهٔ مسیرها همچنان در همین مخزن و همین برنامه اجرا می‌شوند. مسیرهای اصلی شامل `/contests`، `/contests/<id>`، `/contests/<id>/register`، `/contests/<id>/participants`، `/contests/<id>/questions`، `/contests/<id>/leaderboard`، `/admin`، `/profile`، `/team`، `/login` و `/register` هستند. فایل `404.html` نیز در خروجی GitHub Pages قرار می‌گیرد تا باز کردن مستقیم این مسیرها یا Refresh کردنشان به صفحهٔ خطای پیش‌فرض ختم نشود.
+ورود به ریشهٔ سایت، کاربر واردشده را به فضای مسابقه‌ها/داشبورد می‌برد و برای مهمانان، فهرست عمومی مسابقه‌ها را باز می‌کند. مسیرهای اصلی شامل `/contests`، `/contests/1`، `/contests/1/register`، `/contests/1/participants`، `/contests/1/questions`، `/contests/1/leaderboard`، `/admin`، `/profile`، `/team`، `/login` و `/register` هستند. شناسهٔ عددی مسابقه از ۱ آغاز می‌شود و برای هر مسابقهٔ جدید خودکار افزایش می‌یابد. UUID داخلی دیتابیس حفظ شده و شمارهٔ عددی فقط شناسهٔ عمومی و خوانای مسابقه است. فایل `404.html` نیز برای باز کردن مستقیم مسیرها و Refresh در GitHub Pages استفاده می‌شود.
 
 در حال حاضر Build از مسیر پایهٔ `/farsijudge/` استفاده می‌کند. پس از اتصال دامنهٔ اختصاصی، کافی است فایل `CNAME` حاوی دامنهٔ نهایی در ریشهٔ مخزن قرار بگیرد؛ Workflow به‌طور خودکار مسیر پایه را به `/` تغییر می‌دهد و URLهای سایت بدون پیشوند نام مخزن ساخته می‌شوند.
 
@@ -44,8 +44,9 @@ https://ememayyy.github.io/farsijudge/
 9. [010_public_review_leaderboard_designers.sql](supabase/migrations/010_public_review_leaderboard_designers.sql) — مشاهدهٔ عمومی سؤال‌ها و جدول امتیازات پس از مسابقه، و نقش طراح مسابقه.
 10. [011_problem_engine_foundation.sql](supabase/migrations/011_problem_engine_foundation.sql) — پایهٔ بانک سؤال مستقل، انواع پاسخ، اتصال سؤال به مسابقه، سابمیشن‌ها، اطلاعات تکمیلی پروفایل و تنظیمات نوع/امتیازدهی مسابقه.
 11. [012_contest_builder_options.sql](supabase/migrations/012_contest_builder_options.sql) — متن مستقل برای هر سؤال، انتخاب ثبت‌نام انفرادی/تیمی و کنترل سمت دیتابیس برای رعایت انتخاب طراح.
+12. [013_contest_numbers.sql](supabase/migrations/013_contest_numbers.sql) — شمارهٔ عددی عمومی و ترتیبی مسابقه‌ها از ۱، بدون تغییر UUIDهای داخلی و کلیدهای ارتباطی.
 
-Migrationهای جدید فقط بعد از موفقیت همهٔ migrationهای قبلی اجرا شوند. Migrationهای 011 و 012 ساختارها و قابلیت‌های جدید را به‌صورت افزایشی اضافه می‌کنند و جدول‌های قدیمی را حذف یا تبدیل نمی‌کنند. برای تغییرات جدید مسابقه، migration شمارهٔ 012 را پس از 011 در Supabase → SQL Editor اجرا کن. اجرای GitHub Pages همچنان هیچ SQLای را خودکار روی Supabase اجرا نمی‌کند.
+Migrationهای جدید فقط بعد از موفقیت همهٔ migrationهای قبلی اجرا شوند. Migrationهای 011 و 012 ساختارها و قابلیت‌های جدید را به‌صورت افزایشی اضافه می‌کنند و جدول‌های قدیمی را حذف یا تبدیل نمی‌کنند. برای تغییرات جدید مسابقه، migration شمارهٔ 012 را پس از 011 و سپس migration شمارهٔ 013 را در Supabase → SQL Editor اجرا کن. با اجرای 013، مسابقه‌های موجود بر اساس زمان ایجاد شماره‌گذاری می‌شوند و مسابقه‌های بعدی شمارهٔ بعدی را می‌گیرند. اجرای GitHub Pages همچنان هیچ SQLای را خودکار روی Supabase اجرا نمی‌کند.
 
 ## مدیر کردن حساب مالک
 
