@@ -191,8 +191,8 @@ if s.count(handler_anchor) != 1:
 s = s.replace(handler_anchor, handlers + handler_anchor, 1)
 
 once(
-    "onCreate={createTeam} onInvite={inviteToTeam} onRespond={respondToInvitation} />}",
-    "onCreate={createTeam} onInvite={inviteToTeam} onRespond={respondToInvitation} onRemoveMember={removeTeamMember} onDissolveTeam={dissolveTeam} />",
+    "onRespond={respondToInvitation}",
+    "onRespond={respondToInvitation} onRemoveMember={removeTeamMember} onDissolveTeam={dissolveTeam}",
     "wire captain team management handlers",
 )
 
