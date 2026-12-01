@@ -158,15 +158,28 @@ if APP.is_file():
         check(route_contract in app, f"Browser routing is missing route contract: {route_contract}.")
     check("page === 'dashboard' && <Dashboard" in app and "page === 'contests' && <PublicContestDirectory" in app,
           "Legacy dashboard content and the single contests directory must both compile.")
-    check("if (parts[0] === 'dashboard') return { page: 'contests'" in app
-          and "{ page: 'dashboard', label: 'داشبورد'" not in app
-          and "onNavigate('dashboard')" not in app,
-          "Contest listing must be centralized in مسابقات, without a duplicate Dashboard navigation.")
-    check("supabase.auth.signInWithOAuth" in app and "provider: 'google'" in app
-          and "ادامه با حساب گوگل" in app,
-          "The sign-in page is missing Google OAuth.")
-    check("onParticipants(exam)" in app and "page === 'participants'" in app,
-          "The participant directory must be reachable as a first-class route.")
+    check("if (parts[0] === 'dashboard') return { page: 'dashboard'" in app
+          and "{ page: 'dashboard', label: 'داشبورد'" in app
+          and "onNavigate('dashboard')" in app
+          and "return '/dashboard'" in app,
+          "The independent Dashboard page, route and navigation must be restored.")
+    check("supabase.auth.signInWithOAuth" not in app and "provider: 'google'" not in app
+          and "ادامه با حساب گوگل" not in app,
+          "Google OAuth controls must be removed from the sign-in page.")
+    check("onParticipants(exam)" in app and "page === 'participants'" in app
+          and "fj-contest-participant-count" in app and "participantCounts[exam.id]" in app
+          and "fj-contest-arrow-action" in app and "onOpen(exam)" in app,
+          "Contest rows must expose a numeric participant link and a direct contest arrow.")
+    check("savedSet.has(exam.id)" in app and "onToggleSaved(exam.id)" in app
+          and "onAddToCalendar(exam)" in app and "fj-contest-saved-row" in app,
+          "Contest rows must support persistent bookmarks, highlighted saved rows and calendar export.")
+    check("لغو ثبت‌نام" in app and "ثبت‌نام" in app and "fj-contest-unregister-action" in app
+          and "شرکت‌کنندگان</button>" not in app,
+          "Contest rows must keep register/unregister controls and remove the textual participants action.")
+    check("fj-virtual-modal-backdrop" in app and "create_virtual_contest" in app
+          and "get_my_virtual_contests" in app and "is_virtual" in app
+          and "شبیه‌سازی‌های من" in app,
+          "Private virtual contest scheduling and owner-only sessions are missing.")
     for numeric_route_contract in ("contest_number?: number", "contestNumber: number", "exam.contest_number", "Number(item.contest_number)", "contestPath", "page: 'contests', contestNumber: null"):
         check(numeric_route_contract in app, f"Numeric contest routing is missing: {numeric_route_contract}.")
     check("fj-auth-visual" in app and "fj-auth-visual" in full_redesign_css,
@@ -186,8 +199,8 @@ if APP.is_file():
           "The مطالب section must include upvote/downvote controls and vote totals.")
     check("function BlogNavigation(" in app and "مطالب" in app and "داشبورد" in app and "مسابقات" in app,
           "The persistent unified navigation must expose all destinations.")
-    check("parts[0] === 'dashboard'" in app and "return '/contests'" in app and "parts[0] === 'posts'" in app and "return '/posts'" in app,
-          "Legacy dashboard links must redirect to مسابقات while مطالب keeps its own route.")
+    check("parts[0] === 'dashboard'" in app and "return '/dashboard'" in app and "parts[0] === 'posts'" in app and "return '/posts'" in app,
+          "Dashboard and مطالب must keep their independent canonical routes.")
     check("function BlogHomePage(" in app and "function BlogPostPage(" in app and "function BlogAdminPage(" in app,
           "Public blog home, article page and admin editor are required.")
     check("fontSize" in app and "command('insertHTML'" in app and "blog_post_tags" in app and "get_public_blog_posts" in app,
@@ -198,8 +211,8 @@ if APP.is_file():
           "The مطالب section must include persistent navigation and functional upvote/downvote controls.")
     check("page === 'participants' && selectedParticipantsExam" in app and "fj-review-standalone" in app,
           "Participant and contest review routes must preserve the global navigation.")
-    check("parts[0] === 'dashboard'" in app and "return '/contests'" in app and "parts[0] === 'posts'" in app and "return '/posts'" in app,
-          "Legacy dashboard links must redirect to مسابقات while مطالب keeps its own route.")
+    check("parts[0] === 'dashboard'" in app and "return '/dashboard'" in app and "parts[0] === 'posts'" in app and "return '/posts'" in app,
+          "Dashboard and مطالب must keep their independent canonical routes.")
     check("function AdminUsersPage(" in app and "admin_list_users" in app and "admin_set_user_suspension" in app and "admin_update_user_features" in app and "admin_delete_user" in app,
           "Secure user administration controls are missing.")
     check("document.title = 'FarsiJudge - ' + section" in app,
@@ -514,6 +527,30 @@ if team_management_migration.is_file():
     ):
         check(required in team_sql, f"Migration 019 is missing team-management contract: {required}.")
 
+virtual_migration = MIGRATIONS / "020_virtual_contests.sql"
+check(virtual_migration.is_file(), "Migration 020 private virtual contests is missing.")
+if virtual_migration.is_file():
+    virtual_sql = re.sub(r"\\s+", " ", virtual_migration.read_text(encoding="utf-8")).lower()
+    for required in (
+        "add column if not exists is_virtual boolean not null default false",
+        "add column if not exists virtual_owner_id uuid",
+        "add column if not exists source_exam_id uuid",
+        "create table if not exists public.virtual_contest_sessions",
+        "create or replace function public.create_virtual_contest(p_exam_id uuid, p_starts_at timestamptz)",
+        "create or replace function public.get_my_virtual_contests()",
+        "insert into public.exam_questions",
+        "insert into public.exam_answer_keys",
+        "insert into public.exam_registrations",
+        "rating_mode",
+        "as restrictive",
+        "virtual_owner_id = (select auth.uid())",
+        "e.is_virtual is false",
+        "grant execute on function public.create_virtual_contest(uuid, timestamptz) to authenticated",
+        "grant execute on function public.get_my_virtual_contests() to authenticated",
+        "create or replace function public.get_public_exam_leaderboard(p_exam_id uuid)",
+    ):
+        check(required in virtual_sql, f"Migration 020 is missing virtual-contest isolation contract: {required}.")
+
 # Parse every SQL migration with PostgreSQL's grammar parser in CI.
 try:
     from pglast import parse_sql
@@ -521,7 +558,7 @@ except ImportError:
     if os.environ.get("REQUIRE_PGLAST") == "1":
         errors.append("pglast is required for SQL syntax checks but is not installed.")
 else:
-    for number in range(2, 20):
+    for number in range(2, 21):
         matches = sorted(MIGRATIONS.glob(f"{number:03d}_*.sql"))
         check(len(matches) == 1, f"Expected exactly one migration numbered {number:03d}.")
         if matches:
