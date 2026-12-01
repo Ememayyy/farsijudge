@@ -126,10 +126,11 @@ if "const [participantCounts" not in directory:
   const savedSet = new Set(savedContestIds)
 
   useEffect(() => {
-    if (!supabase) return
+    const client = supabase
+    if (!client) return
     let alive = true
     const loadCounts = async () => {
-      const { data, error } = await supabase.rpc('get_contest_participant_counts')
+      const { data, error } = await client.rpc('get_contest_participant_counts')
       if (!alive || error || !Array.isArray(data)) return
       const next: Record<string, number> = {}
       for (const row of data as { exam_id: string; participant_count: number | string }[]) {
