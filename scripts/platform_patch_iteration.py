@@ -145,7 +145,7 @@ if "function HomeIntroduction(" not in s:
 
 # Keep blog editing reachable from the home/blog section, not as a separate admin sidebar item.
 s = re.sub(r"\{isAdmin\s*&&\s*<button\b(?:(?!</button>).)*مدیریت بلاگ(?:(?!</button>).)*</button>\s*\}", "", s, flags=re.S)
- s = s.replace("بلاگ‌ها", "نوشته‌ها").replace("بلاگ ها", "نوشته‌ها").replace("وبلاگ", "نوشته‌ها")
+s = s.replace("بلاگ‌ها", "نوشته‌ها").replace("بلاگ ها", "نوشته‌ها").replace("وبلاگ", "نوشته‌ها")
 s = s.replace("FARSI JUDGE JOURNAL", "تازه‌های فارسی جاج")
 s = s.replace("ARTICLES & NOTES", "نوشته‌ها")
 s = s.replace("خانهٔ فارسی جاج", "یادداشت‌ها و تازه‌ها")
