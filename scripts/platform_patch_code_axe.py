@@ -668,7 +668,7 @@ a { transition: color .16s ease; }
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
 """
-css += String.raw`
+css += r"""
 /* =========================================================
    CODE AXE — final palette pass
    Remove legacy violet/purple accents from every UI surface.
@@ -815,9 +815,9 @@ css += String.raw`
 .auth-shell a:focus-visible {
   outline-color: rgba(22,138,135,.72) !important;
 }
-`
+"""
 
-css += String.raw`/* Residual accent cleanup: auth, hero details and probability topic. */
+css += r"""/* Residual accent cleanup: auth, hero details and probability topic. */
 .public-hero::after {
   border-color: rgba(22,138,135,.19) !important;
   box-shadow: 0 0 0 35px rgba(22,138,135,.035), 0 0 0 72px rgba(22,138,135,.025) !important;
@@ -847,7 +847,8 @@ css += String.raw`/* Residual accent cleanup: auth, hero details and probability
   color: #168a87 !important;
   background: rgba(22,138,135,.12) !important;
   border-color: rgba(22,138,135,.25) !important;
-}`
+}
+"""
 
 css_path.write_text(css, encoding="utf-8")
 
