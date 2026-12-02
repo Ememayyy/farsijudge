@@ -104,16 +104,22 @@ for path in (Path("index.html"), Path("README.md")):
     update_text(path)
 
 # One-time legacy-worker migration and root-to-Home routing.
-# Run cleanup first: a stale app-scoped worker may be serving the pre-domain page.
+# Bump the marker so clients that already completed v1 get a fresh cleanup pass.
 # Vite replaces %BASE_URL% with the real base path during the build.
 index_path = Path("index.html")
 if index_path.is_file():
     html = index_path.read_text(encoding="utf-8")
-    if "code-axe-legacy-worker-cleanup" not in html:
-        entry_script = r'''<script id="code-axe-legacy-worker-cleanup">
+    if "code-axe-legacy-worker-cleanup-v2" not in html:
+        html = re.sub(
+            r'<script id="code-axe-legacy-worker-cleanup">[\s\S]*?</script>\s*',
+            "",
+            html,
+            count=1,
+        )
+        entry_script = r'''<script id="code-axe-legacy-worker-cleanup-v2">
 /* code-axe-root-home-redirect */
 (() => {
-  const marker = "code-axe-worker-cleanup-v1";
+  const marker = "code-axe-worker-cleanup-v2";
   const baseUrl = new URL("%BASE_URL%", window.location.origin);
   const basePath = baseUrl.pathname.replace(/\/+$/, "") || "/";
   const currentPath = window.location.pathname.replace(/\/+$/, "") || "/";
@@ -134,34 +140,23 @@ if index_path.is_file():
     goHome();
     return;
   }
-  const belongsToApp = (scopeUrl) => {
-    try {
-      const scope = new URL(scopeUrl);
-      return scope.origin === window.location.origin &&
-        (basePath === "/" || scope.pathname.startsWith(basePath + "/") || scope.pathname === basePath);
-    } catch (_) {
-      return false;
-    }
-  };
   (async () => {
     let removed = false;
     if ("serviceWorker" in navigator) {
       const registrations = await navigator.serviceWorker.getRegistrations();
       for (const registration of registrations) {
-        if (belongsToApp(registration.scope)) {
-          removed = (await registration.unregister()) || removed;
-        }
+        try {
+          const scope = new URL(registration.scope);
+          if (scope.origin === window.location.origin) {
+            removed = (await registration.unregister()) || removed;
+          }
+        } catch (_) {}
       }
     }
     if ("caches" in window) {
       const names = await caches.keys();
       for (const name of names) {
-        const lower = name.toLowerCase();
-        const appCache = lower.includes("farsijudge") || lower.includes("code-axe") ||
-          lower.includes("codeaxe") ||
-          (basePath !== "/" && lower.includes(basePath.toLowerCase())) ||
-          (basePath === "/" && lower.includes("workbox-precache"));
-        if (appCache) removed = (await caches.delete(name)) || removed;
+        removed = (await caches.delete(name)) || removed;
       }
     }
     localStorage.setItem(marker, "done");
