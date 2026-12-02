@@ -14,6 +14,7 @@ ROOT = Path("farsijudge")
 PUBLIC = ROOT / "public"
 DIST = ROOT / "dist"
 APP_BG = "#0B1B24"
+ICON_VERSION = "20261202b"
 
 
 def make_icons(target: Path) -> None:
@@ -21,6 +22,11 @@ def make_icons(target: Path) -> None:
     app_svg = PUBLIC / "code-axe-app.svg"
     if not app_svg.is_file():
         raise SystemExit(f"Missing app icon source: {app_svg}")
+    logo_svg = PUBLIC / "fj-logo.svg"
+    if not logo_svg.is_file():
+        raise SystemExit(f"Missing primary Code Axe logo: {logo_svg}")
+    # Separate path deliberately busts stale browser favicon caches.
+    (target / "code-axe-favicon.svg").write_bytes(logo_svg.read_bytes())
     outputs = {
         "code-axe-icon-192.png": 192,
         "code-axe-icon-512.png": 512,
@@ -47,9 +53,9 @@ def update_manifest(path: Path) -> None:
     data["theme_color"] = APP_BG
     data["background_color"] = APP_BG
     data["icons"] = [
-        {"src": "./code-axe-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
-        {"src": "./code-axe-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
-        {"src": "./code-axe-icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+        {"src": f"./code-axe-icon-192.png?v={ICON_VERSION}", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+        {"src": f"./code-axe-icon-512.png?v={ICON_VERSION}", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+        {"src": f"./code-axe-icon-maskable-512.png?v={ICON_VERSION}", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
     ]
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
@@ -61,14 +67,15 @@ def update_html(path: Path) -> None:
         return
     if "</head>" not in html:
         return
-    html = re.sub(r'<link\b(?=[^>]*rel=["\']apple-touch-icon["\'])[^>]*>', "", html, flags=re.I)
-    html = re.sub(r'<meta\b(?=[^>]*name=["\']theme-color["\'])[^>]*>', "", html, flags=re.I)
+    html = re.sub(r"""<link\b(?=[^>]*rel=["'](?:apple-touch-icon|shortcut icon|icon)["'])[^>]*>""", "", html, flags=re.I)
+    html = re.sub(r"""<meta\b(?=[^>]*name=["']theme-color["'])[^>]*>""", "", html, flags=re.I)
+    html = re.sub(r"<title>[\s\S]*?</title>", "<title>Code Axe | رقابت، تمرین، پیشرفت</title>", html, count=1, flags=re.I)
     additions = (
-        '  <link rel="icon" type="image/svg+xml" href="./fj-logo.svg" />\n'
-        '  <link rel="apple-touch-icon" href="./apple-touch-icon.png" />\n'
+        f'  <link rel="icon" type="image/svg+xml" href="./code-axe-favicon.svg?v={ICON_VERSION}" />\n'
+        f'  <link rel="shortcut icon" href="./favicon.ico?v={ICON_VERSION}" />\n'
+        f'  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v={ICON_VERSION}" />\n'
         f'  <meta name="theme-color" content="{APP_BG}" />\n'
     )
-    html = re.sub(r'<link\b(?=[^>]*rel=["\']icon["\'])[^>]*>', "", html, flags=re.I)
     html = html.replace("</head>", additions + "</head>", 1)
     path.write_text(html, encoding="utf-8")
 
@@ -94,7 +101,7 @@ def main() -> None:
     update_html(ROOT / "index.html")
     if post_build:
         update_html(DIST / "index.html")
-    print("Code Axe logo, browser favicon, Apple touch icon and PWA icon set generated.")
+    print("Code Axe logo, versioned title favicon, Apple touch icon and PWA icon set generated.")
 
 
 if __name__ == "__main__":

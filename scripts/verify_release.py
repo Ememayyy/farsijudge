@@ -83,7 +83,10 @@ if index_path.is_file():
     for ref in parser.refs:
         check_asset(ref, "index.html")
     check("farsijudge-logo.webp" not in html, "index.html still refers to the missing farsijudge-logo.webp.")
-    check("fj-logo.svg" in html, "index.html does not use the Code Axe SVG favicon.")
+    check("code-axe-favicon.svg" in html, "index.html does not use the versioned Code Axe favicon.")
+    check("Code Axe | رقابت، تمرین، پیشرفت" in html, "index.html title is not branded as Code Axe.")
+    check("code-axe-legacy-worker-cleanup" in html, "The one-time legacy service-worker cleanup is missing.")
+    check((DIST / "code-axe-favicon.svg").is_file(), "The versioned Code Axe favicon SVG is missing.")
     check("code-axe-root-home-redirect" in html, "The site root does not redirect to the Home page.")
     check("window.location.replace" in html and "%BASE_URL%" not in html, "The root-to-home redirect base path was not resolved at build time.")
     check("apple-touch-icon.png" in html, "index.html is missing the Code Axe Apple touch icon.")
@@ -148,6 +151,9 @@ for js_path in js_files:
 if APP.is_file():
     app = APP.read_text(encoding="utf-8")
     full_redesign_css = (ROOT / "src" / "style.css").read_text(encoding="utf-8")
+    check("CODE AXE — final palette pass" in full_redesign_css, "The final teal/blue/gold palette override is missing.")
+    check(".contest-tag--geometry" in full_redesign_css and "#3478c8" in full_redesign_css, "Geometry topic color was not moved off purple.")
+    check(".contest-tag--mathematics" in full_redesign_css and "#168a87" in full_redesign_css, "Mathematics topic color was not moved to the Code Axe palette.")
     check("team.role === 'captain' && members.length + pendingInvitationCount < 4" in app,
           "Team invitation UI must count pending invitations toward its four-person capacity.")
     check("از ۴ عضو" in app or "از 4 عضو" in app, "Team capacity label does not advertise four people.")

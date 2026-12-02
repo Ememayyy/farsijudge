@@ -47,26 +47,82 @@ for root in roots:
 for path in (Path("index.html"), Path("README.md")):
     update_text(path)
 
-# Make the repository/custom-domain entry URL land on the dedicated Home page.
-# Vite replaces %BASE_URL% with the configured Pages base path during the build.
+# One-time legacy-worker migration and root-to-Home routing.
+# Run cleanup first: a stale app-scoped worker may be serving the pre-domain page.
+# Vite replaces %BASE_URL% with the real base path during the build.
 index_path = Path("index.html")
 if index_path.is_file():
     html = index_path.read_text(encoding="utf-8")
-    redirect_marker = "code-axe-root-home-redirect"
-    if redirect_marker not in html:
-        redirect_script = r'''<script id="code-axe-root-home-redirect">
+    if "code-axe-legacy-worker-cleanup" not in html:
+        entry_script = r'''<script id="code-axe-legacy-worker-cleanup">
+/* code-axe-root-home-redirect */
 (() => {
+  const marker = "code-axe-worker-cleanup-v1";
   const baseUrl = new URL("%BASE_URL%", window.location.origin);
   const basePath = baseUrl.pathname.replace(/\/+$/, "") || "/";
   const currentPath = window.location.pathname.replace(/\/+$/, "") || "/";
-  if (currentPath === basePath) {
-    window.location.replace(baseUrl.pathname + "home" + window.location.search + window.location.hash);
+  const goHome = () => {
+    if (currentPath === basePath) {
+      window.location.replace(baseUrl.pathname + "home" + window.location.search + window.location.hash);
+      return true;
+    }
+    return false;
+  };
+  try {
+    if (localStorage.getItem(marker) === "done") {
+      goHome();
+      return;
+    }
+    localStorage.setItem(marker, "running");
+  } catch (_) {
+    goHome();
+    return;
   }
+  const belongsToApp = (scopeUrl) => {
+    try {
+      const scope = new URL(scopeUrl);
+      return scope.origin === window.location.origin &&
+        (basePath === "/" || scope.pathname.startsWith(basePath + "/") || scope.pathname === basePath);
+    } catch (_) {
+      return false;
+    }
+  };
+  (async () => {
+    let removed = false;
+    if ("serviceWorker" in navigator) {
+      const registrations = await navigator.serviceWorker.getRegistrations();
+      for (const registration of registrations) {
+        if (belongsToApp(registration.scope)) {
+          removed = (await registration.unregister()) || removed;
+        }
+      }
+    }
+    if ("caches" in window) {
+      const names = await caches.keys();
+      for (const name of names) {
+        const lower = name.toLowerCase();
+        const appCache = lower.includes("farsijudge") || lower.includes("code-axe") ||
+          lower.includes("codeaxe") ||
+          (basePath !== "/" && lower.includes(basePath.toLowerCase())) ||
+          (basePath === "/" && lower.includes("workbox-precache"));
+        if (appCache) removed = (await caches.delete(name)) || removed;
+      }
+    }
+    localStorage.setItem(marker, "done");
+    if (removed) {
+      window.location.reload();
+      return;
+    }
+    goHome();
+  })().catch(() => {
+    try { localStorage.setItem(marker, "done"); } catch (_) {}
+    goHome();
+  });
 })();
 </script>'''
         if "</head>" not in html:
-            raise SystemExit("Could not install the Code Axe root-to-home redirect: index.html has no </head>.")
-        html = html.replace("</head>", redirect_script + "\n</head>", 1)
+            raise SystemExit("Could not install the Code Axe worker migration and root route: index.html has no </head>.")
+        html = html.replace("</head>", entry_script + "\n</head>", 1)
         index_path.write_text(html, encoding="utf-8")
 
 # Keep the installable app name synchronized with the visible product identity.
@@ -612,6 +668,155 @@ a { transition: color .16s ease; }
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
 """
+css += String.raw`
+/* =========================================================
+   CODE AXE — final palette pass
+   Remove legacy violet/purple accents from every UI surface.
+   ========================================================= */
+:root {
+  --violet: var(--ca-accent);
+  --purple: var(--ca-accent);
+  --indigo: var(--ca-accent-2);
+  --fj-violet: #168a87;
+  --fj-violet-strong: #116f70;
+  --oj-accent: #168a87;
+  --fj-border: color-mix(in srgb, var(--line) 78%, #168a87 22%);
+  --fj-glow: 0 22px 70px rgba(22, 138, 135, .12);
+}
+::selection { background: rgba(22, 138, 135, .72); }
+.redesign-shell .nav-item.selected,
+.oj-app-shell .sidebar .nav-item.selected,
+.fj-global-link.active,
+.fj-global-mobile-link.active {
+  border-color: color-mix(in srgb, #168a87 38%, var(--line)) !important;
+  background: linear-gradient(100deg, rgba(22,138,135,.17), rgba(22,138,135,.055)) !important;
+  box-shadow: inset -3px 0 #168a87;
+}
+.fj-global-current-dot { background: #48c8bc !important; }
+.public-brand-mark, .oj-brand-mark, .mobile-appbar-brand .mobile-brand-mark,
+.oj-brand-mark, .brand-mark, .topbar-brand .brand-mark {
+  background: linear-gradient(145deg, #1ba7a0, #176b83) !important;
+  box-shadow: 0 8px 22px rgba(13,119,119,.2) !important;
+}
+.public-nav a:hover, .public-nav a.current {
+  border-bottom-color: #168a87 !important;
+  background: rgba(22,138,135,.06) !important;
+}
+.public-nav a.current::after { background: linear-gradient(90deg, #168a87, #48c8bc) !important; }
+.public-hero h1 span,
+.oj-public-hero h1 em,
+.auth-visual-content h1 span,
+.welcome-copy h1 span,
+.fj-home-intro-copy h1 span {
+  color: transparent !important;
+  background: linear-gradient(100deg, #48c8bc 0%, #3478c8 62%, #e6a84c 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+}
+.public-kicker span, .public-panel-kicker, .public-side-heading,
+.announcement-side, .public-demo-link, .public-row-action,
+.public-table-footer button, .public-empty svg, .public-info-icon,
+.oj-demo-link, .oj-text-action, .oj-contest-title:hover,
+.oj-app-shell .question-paper-link, .paper-preview a,
+.dashboard-eyebrow, .dashboard-next-link, .dashboard-no-next svg,
+.dashboard-list-heading .eyebrow, .empty-graphic, .tip-symbol,
+.fj-home-intro-features article > span,
+.welcome-demo-link, .welcome-mini-stats div,
+.registration-radio, .designer-role {
+  color: #168a87 !important;
+}
+.metric-icon.violet, .oj-stat-icon.violet, .public-auth-icon,
+.public-guide-step > span, .public-info-icon, .welcome-score-icon,
+.welcome-features article > span, .registration-option-icon,
+.oj-stat-icon.violet {
+  color: #168a87 !important;
+  background: rgba(22,138,135,.12) !important;
+  border-color: rgba(22,138,135,.24) !important;
+}
+.tip-symbol, .public-auth-icon, .public-guide-step > span,
+.welcome-score-icon, .welcome-features article > span,
+.registration-option-icon {
+  background: rgba(22,138,135,.12) !important;
+}
+.dashboard-list-heading h2::before {
+  background: linear-gradient(180deg, #48c8bc, #168a87) !important;
+}
+.public-hero, .public-site {
+  background-image:
+    radial-gradient(ellipse at 88% 6%, rgba(22,138,135,.11), transparent 34rem),
+    radial-gradient(ellipse at 8% 48%, rgba(52,120,200,.07), transparent 32rem) !important;
+}
+.public-hero::before {
+  background-image:
+    linear-gradient(rgba(72,200,188,.09) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(72,200,188,.09) 1px, transparent 1px) !important;
+}
+.welcome-orbit { border-color: rgba(22,138,135,.22) !important; }
+.registration-options button.selected {
+  border-color: #168a87 !important;
+  background: rgba(22,138,135,.09) !important;
+  box-shadow: 0 0 0 1px rgba(22,138,135,.22) !important;
+}
+.live-toggle input { accent-color: #168a87 !important; }
+.fj-contest-id {
+  border-color: rgba(22,138,135,.28) !important;
+  color: #168a87 !important;
+  background: rgba(22,138,135,.08) !important;
+}
+.fj-landing-shortcut-grid button:hover {
+  border-color: color-mix(in srgb, #168a87 38%, var(--line)) !important;
+  box-shadow: 0 16px 36px rgba(13,119,119,.09) !important;
+}
+.fj-landing-shortcut-grid button > span {
+  color: #168a87 !important;
+  background: rgba(22,138,135,.12) !important;
+}
+.public-review-screen .leaderboard-panel,
+.public-review-screen .public-question-panel { border-color: var(--line); }
+
+/* Reassign the former purple topic badges/cards to the Code Axe blue/teal palette. */
+.exam-card--geometry {
+  --contest-accent: #3478c8 !important;
+  --contest-accent-soft: rgba(52,120,200,.14) !important;
+  --contest-shadow: rgba(52,120,200,.14) !important;
+}
+.exam-card--mathematics {
+  --contest-accent: #168a87 !important;
+  --contest-accent-soft: rgba(22,138,135,.14) !important;
+  --contest-shadow: rgba(22,138,135,.14) !important;
+}
+.contest-tag--geometry {
+  color: #3478c8 !important;
+  background: rgba(52,120,200,.12) !important;
+  border-color: rgba(52,120,200,.25) !important;
+}
+.contest-tag--mathematics {
+  color: #168a87 !important;
+  background: rgba(22,138,135,.12) !important;
+  border-color: rgba(22,138,135,.25) !important;
+}
+.designer-role {
+  color: #3478c8 !important;
+  background: rgba(52,120,200,.12) !important;
+  border-color: rgba(52,120,200,.24) !important;
+}
+
+/* Purple logo/avatar gradients in older UI fragments. */
+.participant-avatar, .fj-participant-avatar {
+  background: linear-gradient(145deg, #48c8bc, #176f86) !important;
+}
+.oj-public-contest-actions button.primary {
+  border-color: rgba(22,138,135,.27) !important;
+  background: rgba(22,138,135,.13) !important;
+  color: #168a87 !important;
+}
+.oj-app-shell button:focus-visible, .oj-public-home button:focus-visible,
+.oj-public-home a:focus-visible, .auth-shell button:focus-visible,
+.auth-shell a:focus-visible {
+  outline-color: rgba(22,138,135,.72) !important;
+}
+`
+
 css_path.write_text(css, encoding="utf-8")
 
 print("Applied Code Axe naming and final visual system.")

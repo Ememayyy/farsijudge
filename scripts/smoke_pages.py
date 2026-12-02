@@ -18,6 +18,9 @@ if base_url.startswith("http://"):
     base_url = "https://" + base_url[len("http://"):]
 if not base_url.endswith("/"):
     base_url += "/"
+from urllib.parse import urlsplit
+if urlsplit(base_url).hostname != "ememayyy.github.io":
+    raise SystemExit(f"Unexpected Pages host for the legacy URL: {base_url}")
 
 class RejectRedirects(HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, new_url):
@@ -50,8 +53,14 @@ else:
     raise SystemExit(f"GitHub Pages did not return HTTP 200: {last_error}")
 
 source = html.decode("utf-8", errors="replace")
-if "fj-logo.svg" not in source:
-    raise SystemExit("Published homepage does not reference fj-logo.svg.")
+if "code-axe-favicon.svg" not in source:
+    raise SystemExit("Published homepage does not reference the current Code Axe favicon.")
+if "code-axe-root-home-redirect" not in source or "window.location.replace" not in source:
+    raise SystemExit("Published homepage is missing the root-to-home redirect.")
+if "code-axe-legacy-worker-cleanup" not in source:
+    raise SystemExit("Published homepage is missing the one-time stale-worker cleanup.")
+if re.search(r'<meta[^>]+http-equiv=["\']refresh["\'][^>]+code-axe\.ir', source, flags=re.I):
+    raise SystemExit("Published homepage contains an HTTP refresh to code-axe.ir.")
 if "code-axe-root-home-redirect" not in source or "window.location.replace" not in source:
     raise SystemExit("Published homepage is missing the root-to-home redirect.")
 if "farsijudge-logo.webp" in source:
@@ -76,6 +85,9 @@ for asset_url in dict.fromkeys(assets):
     if status != 200 or not data:
         suffix = f" (redirect Location: {location})" if location else ""
         raise SystemExit(f"Published asset failed: HTTP {status} {asset_url}{suffix}")
+    asset_text = data.decode("utf-8", errors="replace")
+    if re.search(r'(?:window\.)?location(?:\.href)?\s*(?:=|\.replace\s*\(|\.assign\s*\()[^;]{0,240}code-axe\.ir', asset_text, flags=re.I):
+        raise SystemExit(f"Published asset contains a browser redirect to code-axe.ir: {asset_url}")
 
 for route in ("home", "contests", "contests/1"):
     route_url = urljoin(base_url, route)
@@ -84,7 +96,7 @@ for route in ("home", "contests", "contests/1"):
     if route_status not in (200, 404):
         suffix = f" (redirect Location: {location})" if location else ""
         raise SystemExit(f"Unexpected HTTP status {route_status} for SPA route {route_url}{suffix}")
-    if "fj-logo.svg" not in route_source or not re.search(r"<script[^>]+src=", route_source, flags=re.IGNORECASE):
+    if "code-axe-favicon.svg" not in route_source or not re.search(r"<script[^>]+src=", route_source, flags=re.IGNORECASE):
         raise SystemExit(f"GitHub Pages did not serve the FarsiJudge app shell for SPA route {route_url} (HTTP {route_status}).")
 
-print(f"PASS: old GitHub Pages HTTPS URL served directly without redirects; homepage, {len(set(assets))} JS/CSS/SVG assets, and SPA route fallbacks are healthy.")
+print(f"PASS: GET {base_url} returned HTTP {status} with no Location redirect; old GitHub Pages host, Code Axe favicon, Home routing, legacy-worker cleanup, {len(set(assets))} assets and SPA routes are healthy.")
