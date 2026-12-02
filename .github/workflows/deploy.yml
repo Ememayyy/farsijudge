@@ -46,9 +46,11 @@ jobs:
         run: |
           mkdir -p /tmp/fj-brand
           cp farsijudge/public/fj-logo.svg /tmp/fj-brand/fj-logo.svg
+          cp farsijudge/public/code-axe-app.svg /tmp/fj-brand/code-axe-app.svg
           tar -xzf farsijudge-source.tar.gz
           mkdir -p farsijudge/public
           cp /tmp/fj-brand/fj-logo.svg farsijudge/public/fj-logo.svg
+          cp /tmp/fj-brand/code-axe-app.svg farsijudge/public/code-axe-app.svg
 
       - name: Apply auth, branding, and admin setup
         run: |
