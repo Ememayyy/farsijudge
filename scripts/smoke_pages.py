@@ -52,6 +52,8 @@ else:
 source = html.decode("utf-8", errors="replace")
 if "fj-logo.svg" not in source:
     raise SystemExit("Published homepage does not reference fj-logo.svg.")
+if "code-axe-root-home-redirect" not in source or "window.location.replace" not in source:
+    raise SystemExit("Published homepage is missing the root-to-home redirect.")
 if "farsijudge-logo.webp" in source:
     raise SystemExit("Published homepage still references the removed WebP favicon.")
 
@@ -75,7 +77,7 @@ for asset_url in dict.fromkeys(assets):
         suffix = f" (redirect Location: {location})" if location else ""
         raise SystemExit(f"Published asset failed: HTTP {status} {asset_url}{suffix}")
 
-for route in ("contests", "contests/1"):
+for route in ("home", "contests", "contests/1"):
     route_url = urljoin(base_url, route)
     route_status, route_html, location = get(route_url)
     route_source = route_html.decode("utf-8", errors="replace")

@@ -47,6 +47,28 @@ for root in roots:
 for path in (Path("index.html"), Path("README.md")):
     update_text(path)
 
+# Make the repository/custom-domain entry URL land on the dedicated Home page.
+# Vite replaces %BASE_URL% with the configured Pages base path during the build.
+index_path = Path("index.html")
+if index_path.is_file():
+    html = index_path.read_text(encoding="utf-8")
+    redirect_marker = "code-axe-root-home-redirect"
+    if redirect_marker not in html:
+        redirect_script = r'''<script id="code-axe-root-home-redirect">
+(() => {
+  const baseUrl = new URL("%BASE_URL%", window.location.origin);
+  const basePath = baseUrl.pathname.replace(/\/+$/, "") || "/";
+  const currentPath = window.location.pathname.replace(/\/+$/, "") || "/";
+  if (currentPath === basePath) {
+    window.location.replace(baseUrl.pathname + "home" + window.location.search + window.location.hash);
+  }
+})();
+</script>'''
+        if "</head>" not in html:
+            raise SystemExit("Could not install the Code Axe root-to-home redirect: index.html has no </head>.")
+        html = html.replace("</head>", redirect_script + "\n</head>", 1)
+        index_path.write_text(html, encoding="utf-8")
+
 # Keep the installable app name synchronized with the visible product identity.
 for manifest in (Path("public/manifest.json"), Path("public/manifest.webmanifest")):
     if manifest.exists():
