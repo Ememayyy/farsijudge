@@ -70,4 +70,6 @@ if details.get("rootChildren", 0) == 0 or len((root_text or body_text).strip()) 
     raise SystemExit("The app shell loaded but the application did not render visible content.")
 if page_errors:
     raise SystemExit("The browser reported uncaught JavaScript errors; inspect BROWSER_RENDER_DIAGNOSTICS.")
+if any("HTTP 404 https://code-axe.ir/home" in item for item in bad_responses):
+    raise SystemExit("The homepage performed a full-page navigation to /home and received a GitHub Pages 404.")
 print("PASS: Chromium loaded the Code Axe application and rendered visible content.")
