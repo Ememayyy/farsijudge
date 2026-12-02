@@ -117,7 +117,7 @@ if index_path.is_file():
     check("code-axe-legacy-worker-cleanup" in html, "The one-time legacy service-worker cleanup is missing.")
     check((DIST / "code-axe-favicon.svg").is_file(), "The versioned Code Axe favicon SVG is missing.")
     check("code-axe-root-home-redirect" in html, "The site root does not redirect to the Home page.")
-    check("window.location.replace" in html and "%BASE_URL%" not in html, "The root-to-home redirect base path was not resolved at build time.")
+    check("window.history.replaceState" in html and "%BASE_URL%" not in html, "The root-to-home history route base path was not resolved at build time.")
     check("apple-touch-icon.png" in html, "index.html is missing the Code Axe Apple touch icon.")
     check((DIST / "code-axe-app.svg").is_file(), "The Code Axe app-icon SVG is missing.")
     for icon_file in ("code-axe-icon-192.png", "code-axe-icon-512.png", "code-axe-icon-maskable-512.png", "apple-touch-icon.png", "favicon.ico"):
