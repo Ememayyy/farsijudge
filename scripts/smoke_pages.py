@@ -19,8 +19,8 @@ if base_url.startswith("http://"):
 if not base_url.endswith("/"):
     base_url += "/"
 from urllib.parse import urlsplit
-if urlsplit(base_url).hostname != "ememayyy.github.io":
-    raise SystemExit(f"Unexpected Pages host for the legacy URL: {base_url}")
+if urlsplit(base_url).hostname != "code-axe.ir":
+    raise SystemExit(f"Unexpected custom-domain Pages host: {base_url}")
 
 class RejectRedirects(HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, new_url):
@@ -99,4 +99,4 @@ for route in ("home", "contests", "contests/1"):
     if "code-axe-favicon.svg" not in route_source or not re.search(r"<script[^>]+src=", route_source, flags=re.IGNORECASE):
         raise SystemExit(f"GitHub Pages did not serve the FarsiJudge app shell for SPA route {route_url} (HTTP {route_status}).")
 
-print(f"PASS: GET {base_url} returned HTTP {status} with no Location redirect; old GitHub Pages host, Code Axe favicon, Home routing, legacy-worker cleanup, {len(set(assets))} assets and SPA routes are healthy.")
+print(f"PASS: GET {base_url} returned HTTP {status} with no Location redirect; custom domain, Code Axe favicon, Home routing, legacy-worker cleanup, {len(set(assets))} assets and SPA routes are healthy.")
