@@ -16,6 +16,7 @@ if base_url.startswith("http://"):
 console_errors: list[str] = []
 page_errors: list[str] = []
 failed_requests: list[str] = []
+bad_responses: list[str] = []
 
 with sync_playwright() as p:
     browser = p.chromium.launch(headless=True)
@@ -23,6 +24,7 @@ with sync_playwright() as p:
     page.on("console", lambda msg: console_errors.append(msg.text) if msg.type == "error" else None)
     page.on("pageerror", lambda exc: page_errors.append(str(exc)))
     page.on("requestfailed", lambda req: failed_requests.append(f"{req.method} {req.url}: {req.failure}"))
+    page.on("response", lambda res: bad_responses.append(f"HTTP {res.status} {res.url}") if res.status >= 400 else None)
 
     response = page.goto(base_url, wait_until="domcontentloaded", timeout=60000)
     try:
@@ -53,6 +55,7 @@ with sync_playwright() as p:
         "page_errors": page_errors[:20],
         "console_errors": console_errors[:30],
         "failed_requests": failed_requests[:30],
+        "bad_responses": bad_responses[:30],
     }, ensure_ascii=False, indent=2))
 
     browser.close()
