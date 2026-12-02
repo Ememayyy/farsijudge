@@ -3,6 +3,7 @@
 from pathlib import Path
 import json
 import re
+import colorsys
 
 BRAND_REPLACEMENTS = (
     ("فارسی‌ جاج", "کداَکس"),
@@ -15,6 +16,52 @@ BRAND_REPLACEMENTS = (
     ("FARSI JUDGE", "CODE AXE"),
     ("FARSIJUDGE", "CODE AXE"),
 )
+ 
+def _accent_for_legacy_color(rgb: tuple[int, int, int]) -> tuple[int, int, int] | None:
+    red, green, blue = (component / 255 for component in rgb)
+    hue, saturation, value = colorsys.rgb_to_hsv(red, green, blue)
+    degrees = hue * 360
+    if not (235 <= degrees <= 335 and saturation >= 0.22):
+        return None
+    if value < 0.30:
+        return (17, 111, 112)
+    if value > 0.88:
+        return (72, 200, 188)
+    if degrees < 255:
+        return (52, 120, 200)
+    return (22, 138, 135)
+
+
+def recolor_legacy_purples(source: str) -> str:
+    def replace_hex(match: re.Match[str]) -> str:
+        value = match.group(1)
+        if len(value) == 3:
+            value = "".join(char * 2 for char in value)
+        rgb = tuple(int(value[index:index + 2], 16) for index in (0, 2, 4))
+        accent = _accent_for_legacy_color(rgb)
+        return match.group(0) if accent is None else "#{:02x}{:02x}{:02x}".format(*accent)
+
+    source = re.sub(r"(?<![\\w-])#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})(?![0-9a-fA-F])", replace_hex, source)
+
+    rgb_pattern = re.compile(r"\\b(rgba?)\\(\\s*(\\d{1,3})\\s*,\\s*(\\d{1,3})\\s*,\\s*(\\d{1,3})(\\s*,\\s*[\\d.]+%?)?\\s*\\)", re.I)
+    def replace_rgb(match: re.Match[str]) -> str:
+        rgb = tuple(int(match.group(index)) for index in (2, 3, 4))
+        accent = _accent_for_legacy_color(rgb)
+        if accent is None:
+            return match.group(0)
+        return f"{match.group(1)}({accent[0]}, {accent[1]}, {accent[2]}{match.group(5) or ''})"
+    source = rgb_pattern.sub(replace_rgb, source)
+
+    hsl_pattern = re.compile(r"\\b(hsla?)\\(\\s*([+-]?[\\d.]+)(?:deg)?\\s*,\\s*([\\d.]+)%\\s*,\\s*([\\d.]+)%(\\s*,\\s*[\\d.]+%?)?\\s*\\)", re.I)
+    def replace_hsl(match: re.Match[str]) -> str:
+        hue = float(match.group(2)) % 360
+        saturation = float(match.group(3))
+        if not (235 <= hue <= 335 and saturation >= 22):
+            return match.group(0)
+        new_hue = 208 if hue < 255 else 177
+        return f"{match.group(1)}({new_hue}, {match.group(3)}%, {match.group(4)}%{match.group(5) or ''})"
+    return hsl_pattern.sub(replace_hsl, source)
+
 
 def update_text(path: Path) -> None:
     try:
@@ -23,7 +70,7 @@ def update_text(path: Path) -> None:
         source = path.read_text(encoding="utf-8")
     except (UnicodeDecodeError, OSError):
         return
-    updated = source
+    updated = recolor_legacy_purples(source)
     for old, new in BRAND_REPLACEMENTS:
         updated = updated.replace(old, new)
     updated = updated.replace('alt="FJ"', 'alt="Code Axe"')
