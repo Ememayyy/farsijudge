@@ -1,30 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
-  <title id="title">FarsiJudge FJ logo</title>
-  <desc id="desc">FJ monogram framed by code brackets and a branching algorithm graph.</desc>
+  <title id="title">Code Axe logo</title>
+  <desc id="desc">A geometric axe blade and code brackets forming the Code Axe mark.</desc>
   <defs>
-    <linearGradient id="violet" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#A78BFA"/>
-      <stop offset="1" stop-color="#6D28D9"/>
+    <linearGradient id="ca" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#b9fff0"/>
+      <stop offset=".52" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#c5eaff"/>
     </linearGradient>
   </defs>
-  <g fill="none" stroke="url(#violet)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M256 67 168 142 120 207 M256 67 344 142 392 207 M168 142 210 207 M344 142 302 207"/>
+  <g fill="none" stroke="url(#ca)" stroke-width="24" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M119 170 63 256l56 86"/>
+    <path d="m393 170 56 86-56 86"/>
+    <path d="m223 408 83-272"/>
   </g>
-  <g fill="#fff" stroke="#7C3AED" stroke-width="10">
-    <circle cx="256" cy="67" r="24"/>
-    <circle cx="168" cy="142" r="21"/>
-    <circle cx="344" cy="142" r="21"/>
-    <circle cx="120" cy="207" r="17"/>
-    <circle cx="210" cy="207" r="17"/>
-    <circle cx="302" cy="207" r="17"/>
-    <circle cx="392" cy="207" r="17"/>
-  </g>
-  <g fill="none" stroke="url(#violet)" stroke-width="15" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M79 278 39 321 79 364"/>
-    <path d="M433 278 473 321 433 364"/>
-  </g>
-  <g fill="#fff" stroke="#7C3AED" stroke-width="9" stroke-linejoin="round">
-    <path d="M132 244H326L307 285H184L174 320H277L258 363H164L144 449H87L111 341Z"/>
-    <path d="M355 244H429L393 393C382 436 357 461 316 461H257L269 416H311C333 416 340 402 346 379Z"/>
-  </g>
+  <path d="M296 141c38-74 112-94 162-66-5 76-56 130-139 135l-40-18z" fill="url(#ca)"/>
+  <path d="m177 408 40-28" fill="none" stroke="#52d8c4" stroke-width="18" stroke-linecap="round"/>
+  <circle cx="223" cy="408" r="13" fill="#52d8c4"/>
 </svg>
