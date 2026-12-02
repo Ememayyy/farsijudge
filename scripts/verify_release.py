@@ -109,8 +109,8 @@ if manifest_path.is_file():
             if item.get("src"):
                 check_asset(item["src"], "manifest.webmanifest")
         check(manifest.get("name") == "Code Axe", "PWA manifest is not branded as Code Axe.")
-        check(any(item.get("src", "").endswith("code-axe-icon-192.png") for item in manifest.get("icons", [])), "PWA manifest is missing the 192px Code Axe icon.")
-        check(any(item.get("src", "").endswith("code-axe-icon-maskable-512.png") for item in manifest.get("icons", [])), "PWA manifest is missing the maskable Code Axe icon.")
+        check(any(urlsplit(item.get("src", "")).path.endswith("code-axe-icon-192.png") for item in manifest.get("icons", [])), "PWA manifest is missing the 192px Code Axe icon.")
+        check(any(urlsplit(item.get("src", "")).path.endswith("code-axe-icon-maskable-512.png") for item in manifest.get("icons", [])), "PWA manifest is missing the maskable Code Axe icon.")
         check(manifest.get("start_url") in ("./", BASE_PATH, BASE_PATH.rstrip("/")), "PWA start_url is not scoped to the deployed app.")
         check(manifest.get("scope") in ("./", BASE_PATH, BASE_PATH.rstrip("/")), "PWA scope is not scoped to the deployed app.")
     except (json.JSONDecodeError, OSError) as exc:

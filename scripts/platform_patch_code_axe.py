@@ -817,6 +817,38 @@ css += String.raw`
 }
 `
 
+css += String.raw`/* Residual accent cleanup: auth, hero details and probability topic. */
+.public-hero::after {
+  border-color: rgba(22,138,135,.19) !important;
+  box-shadow: 0 0 0 35px rgba(22,138,135,.035), 0 0 0 72px rgba(22,138,135,.025) !important;
+}
+.public-hero-actions .button.primary:hover,
+.redesign-shell .button.primary:hover,
+.auth-form-wrap .button.primary:hover {
+  box-shadow: 0 12px 30px rgba(22,138,135,.25) !important;
+}
+.fj-auth-visual {
+  background:
+    radial-gradient(ellipse at 18% 15%,rgba(22,138,135,.36),transparent 28rem),
+    radial-gradient(ellipse at 90% 92%,rgba(52,120,200,.20),transparent 25rem),
+    linear-gradient(145deg,#10282b,#111f28 76%) !important;
+}
+.fj-auth-visual::after {
+  border-color: rgba(72,200,188,.18) !important;
+  box-shadow: 0 0 0 35px rgba(72,200,188,.035),0 0 0 75px rgba(72,200,188,.025) !important;
+}
+.fj-auth-eyebrow, .auth-kicker { color: #48c8bc !important; }
+.exam-card--probability {
+  --contest-accent: #168a87 !important;
+  --contest-accent-soft: rgba(22,138,135,.14) !important;
+  --contest-shadow: rgba(22,138,135,.14) !important;
+}
+.contest-tag--probability {
+  color: #168a87 !important;
+  background: rgba(22,138,135,.12) !important;
+  border-color: rgba(22,138,135,.25) !important;
+}`
+
 css_path.write_text(css, encoding="utf-8")
 
 print("Applied Code Axe naming and final visual system.")
