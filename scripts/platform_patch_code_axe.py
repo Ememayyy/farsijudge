@@ -125,7 +125,7 @@ if index_path.is_file():
   const currentPath = window.location.pathname.replace(/\/+$/, "") || "/";
   const goHome = () => {
     if (currentPath === basePath) {
-      window.location.replace(baseUrl.pathname + "home" + window.location.search + window.location.hash);
+      window.history.replaceState(window.history.state, "", baseUrl.pathname + "home" + window.location.search + window.location.hash);
       return true;
     }
     return false;
