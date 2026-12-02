@@ -83,7 +83,11 @@ if index_path.is_file():
     for ref in parser.refs:
         check_asset(ref, "index.html")
     check("farsijudge-logo.webp" not in html, "index.html still refers to the missing farsijudge-logo.webp.")
-    check("fj-logo.svg" in html, "index.html does not use the available FJ SVG favicon.")
+    check("fj-logo.svg" in html, "index.html does not use the Code Axe SVG favicon.")
+    check("apple-touch-icon.png" in html, "index.html is missing the Code Axe Apple touch icon.")
+    check((DIST / "code-axe-app.svg").is_file(), "The Code Axe app-icon SVG is missing.")
+    for icon_file in ("code-axe-icon-192.png", "code-axe-icon-512.png", "code-axe-icon-maskable-512.png", "apple-touch-icon.png", "favicon.ico"):
+        check((DIST / icon_file).is_file(), f"The Code Axe app icon is missing: {icon_file}.")
     fallback_path = DIST / "404.html"
     if fallback_path.is_file():
         fallback_html = fallback_path.read_text(encoding="utf-8")
@@ -99,6 +103,9 @@ if manifest_path.is_file():
         for item in manifest.get("icons", []):
             if item.get("src"):
                 check_asset(item["src"], "manifest.webmanifest")
+        check(manifest.get("name") == "Code Axe", "PWA manifest is not branded as Code Axe.")
+        check(any(item.get("src", "").endswith("code-axe-icon-192.png") for item in manifest.get("icons", [])), "PWA manifest is missing the 192px Code Axe icon.")
+        check(any(item.get("src", "").endswith("code-axe-icon-maskable-512.png") for item in manifest.get("icons", [])), "PWA manifest is missing the maskable Code Axe icon.")
         check(manifest.get("start_url") in ("./", BASE_PATH, BASE_PATH.rstrip("/")), "PWA start_url is not scoped to the deployed app.")
         check(manifest.get("scope") in ("./", BASE_PATH, BASE_PATH.rstrip("/")), "PWA scope is not scoped to the deployed app.")
     except (json.JSONDecodeError, OSError) as exc:

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Normalize the favicon after Vite's HTML transforms and verify the built asset."""
+"""Normalize the Code Axe favicon after Vite's HTML transforms and verify the built asset."""
 from __future__ import annotations
 
 import re
@@ -9,7 +9,7 @@ from pathlib import Path
 root = Path("farsijudge")
 asset = root / "dist" / "fj-logo.svg"
 if not asset.is_file():
-    raise SystemExit(f"Required favicon asset is missing: {asset}")
+    raise SystemExit(f"Required Code Axe favicon asset is missing: {asset}")
 
 targets = [root / "index.html", root / "dist" / "index.html"]
 for path in targets:
