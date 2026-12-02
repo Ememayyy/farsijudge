@@ -37,26 +37,26 @@ def has_legacy_purple_colors(source: str) -> bool:
         hue, saturation, _ = colorsys.rgb_to_hsv(red, green, blue)
         return 235 <= hue * 360 <= 335 and saturation >= 0.22
 
-    for match in re.finditer(r"(?<![\\w-])#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})(?![0-9a-fA-F])", source):
+    hex_pattern = re.compile(r"(?<![A-Za-z0-9_-])#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})(?![0-9a-fA-F])")
+    for match in hex_pattern.finditer(source):
         value = match.group(1)
-        if len(value) == 3:
+        if len(value) in (3, 4):
             value = "".join(char * 2 for char in value)
         rgb = tuple(int(value[index:index + 2], 16) for index in (0, 2, 4))
         if is_purple(rgb):
             return True
 
-    pattern = re.compile(r"\\b(?:rgba?)\\(\\s*(\\d{1,3})\\s*,\\s*(\\d{1,3})\\s*,\\s*(\\d{1,3})", re.I)
-    for match in pattern.finditer(source):
+    rgb_pattern = re.compile(r"rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})", re.I)
+    for match in rgb_pattern.finditer(source):
         if is_purple(tuple(int(match.group(index)) for index in (1, 2, 3))):
             return True
-    hsl_pattern = re.compile(r"\\bhsla?\\(\\s*([\\d.]+)(?:deg)?\\s*,\\s*([\\d.]+)%", re.I)
+
+    hsl_pattern = re.compile(r"hsla?\(\s*([\d.]+)(?:deg)?\s*,\s*([\d.]+)%", re.I)
     for match in hsl_pattern.finditer(source):
         hue, saturation = float(match.group(1)) % 360, float(match.group(2))
         if 235 <= hue <= 335 and saturation >= 22:
             return True
     return False
-
-
 
 
 class AssetParser(HTMLParser):

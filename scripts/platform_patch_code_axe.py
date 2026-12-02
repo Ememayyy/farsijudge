@@ -33,33 +33,42 @@ def _accent_for_legacy_color(rgb: tuple[int, int, int]) -> tuple[int, int, int] 
 
 
 def recolor_legacy_purples(source: str) -> str:
+    hex_pattern = re.compile(r"(?<![A-Za-z0-9_-])#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})(?![0-9a-fA-F])")
+
     def replace_hex(match: re.Match[str]) -> str:
         value = match.group(1)
-        if len(value) == 3:
+        if len(value) in (3, 4):
             value = "".join(char * 2 for char in value)
+        alpha = value[6:] if len(value) == 8 else ""
         rgb = tuple(int(value[index:index + 2], 16) for index in (0, 2, 4))
-        accent = _accent_for_legacy_color(rgb)
-        return match.group(0) if accent is None else "#{:02x}{:02x}{:02x}".format(*accent)
-
-    source = re.sub(r"(?<![\\w-])#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})(?![0-9a-fA-F])", replace_hex, source)
-
-    rgb_pattern = re.compile(r"\\b(rgba?)\\(\\s*(\\d{1,3})\\s*,\\s*(\\d{1,3})\\s*,\\s*(\\d{1,3})(\\s*,\\s*[\\d.]+%?)?\\s*\\)", re.I)
-    def replace_rgb(match: re.Match[str]) -> str:
-        rgb = tuple(int(match.group(index)) for index in (2, 3, 4))
         accent = _accent_for_legacy_color(rgb)
         if accent is None:
             return match.group(0)
-        return f"{match.group(1)}({accent[0]}, {accent[1]}, {accent[2]}{match.group(5) or ''})"
+        return "#{:02x}{:02x}{:02x}{}".format(*accent, alpha)
+
+    source = hex_pattern.sub(replace_hex, source)
+
+    rgb_pattern = re.compile(r"rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})(\s*,\s*[\d.]+%?)?\s*\)", re.I)
+
+    def replace_rgb(match: re.Match[str]) -> str:
+        rgb = tuple(int(match.group(index)) for index in (1, 2, 3))
+        accent = _accent_for_legacy_color(rgb)
+        if accent is None:
+            return match.group(0)
+        return "{}({}, {}, {}{})".format(match.group(0).split("(", 1)[0], *accent, match.group(4) or "")
+
     source = rgb_pattern.sub(replace_rgb, source)
 
-    hsl_pattern = re.compile(r"\\b(hsla?)\\(\\s*([+-]?[\\d.]+)(?:deg)?\\s*,\\s*([\\d.]+)%\\s*,\\s*([\\d.]+)%(\\s*,\\s*[\\d.]+%?)?\\s*\\)", re.I)
+    hsl_pattern = re.compile(r"hsla?\(\s*([+-]?[\d.]+)(?:deg)?\s*,\s*([\d.]+)%\s*,\s*([\d.]+)%( \s*,\s*[\d.]+%?)?\s*\)", re.I)
+
     def replace_hsl(match: re.Match[str]) -> str:
-        hue = float(match.group(2)) % 360
-        saturation = float(match.group(3))
+        hue = float(match.group(1)) % 360
+        saturation = float(match.group(2))
         if not (235 <= hue <= 335 and saturation >= 22):
             return match.group(0)
         new_hue = 208 if hue < 255 else 177
-        return f"{match.group(1)}({new_hue}, {match.group(3)}%, {match.group(4)}%{match.group(5) or ''})"
+        return "{}({}, {}%, {}%{})".format(match.group(0).split("(", 1)[0], new_hue, match.group(2), match.group(3), match.group(4) or "")
+
     return hsl_pattern.sub(replace_hsl, source)
 
 
