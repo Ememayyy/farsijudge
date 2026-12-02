@@ -55,14 +55,14 @@ else:
 source = html.decode("utf-8", errors="replace")
 if "code-axe-favicon.svg" not in source:
     raise SystemExit("Published homepage does not reference the current Code Axe favicon.")
-if "code-axe-root-home-redirect" not in source or "window.location.replace" not in source:
-    raise SystemExit("Published homepage is missing the root-to-home redirect.")
+if "code-axe-root-home-redirect" not in source or "window.history.replaceState" not in source:
+    raise SystemExit("Published homepage is missing the root-to-home history route.")
 if "code-axe-legacy-worker-cleanup" not in source:
     raise SystemExit("Published homepage is missing the one-time stale-worker cleanup.")
 if re.search(r'<meta[^>]+http-equiv=["\']refresh["\'][^>]+code-axe\.ir', source, flags=re.I):
     raise SystemExit("Published homepage contains an HTTP refresh to code-axe.ir.")
-if "code-axe-root-home-redirect" not in source or "window.location.replace" not in source:
-    raise SystemExit("Published homepage is missing the root-to-home redirect.")
+if "code-axe-root-home-redirect" not in source or "window.history.replaceState" not in source:
+    raise SystemExit("Published homepage is missing the root-to-home history route.")
 if "farsijudge-logo.webp" in source:
     raise SystemExit("Published homepage still references the removed WebP favicon.")
 
