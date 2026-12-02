@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Static release checks for FarsiJudge's built frontend and SQL contracts."""
+"""Static release checks for Code Axe's built frontend and SQL contracts."""
 from __future__ import annotations
 
 import json
@@ -220,8 +220,8 @@ if APP.is_file():
           "Legacy Dashboard URLs must redirect to مسابقات and مطالب must keep its own route.")
     check("function AdminUsersPage(" in app and "admin_list_users" in app and "admin_set_user_suspension" in app and "admin_update_user_features" in app and "admin_delete_user" in app,
           "Secure user administration controls are missing.")
-    check("document.title = 'FarsiJudge - ' + section" in app,
-          "The browser title must show the current FarsiJudge section.")
+    check("document.title = 'Code Axe - ' + section" in app,
+          "The browser title must show the current Code Axe section.")
     check("function HomeIntroduction(" in app and "fj-home-introduction" in app and "FARSI JUDGE JOURNAL" not in app,
           "The redesigned home page must include a Persian introduction.")
     contest_directory = app.split("function PublicContestDirectory(", 1)[1].split("\nfunction WelcomePage(", 1)[0] if "function PublicContestDirectory(" in app else ""
@@ -278,7 +278,7 @@ if APP.is_file():
     check(full_redesign_css.rfind("FJ MOBILE-FIRST NAVIGATION v3") > full_redesign_css.find("FJ SECOND GENERATION"),
           "Mobile-first overrides must be appended after the desktop layout rules.")
     for visual_contract in (
-        "FARSIJUDGE VISUAL SYSTEM",
+        "CODE AXE VISUAL SYSTEM",
         ".public-hero h1",
         ".auth-visual-content h1",
         ".dashboard-hero",
