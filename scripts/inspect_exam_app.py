@@ -20,9 +20,9 @@ def find(pattern, label, before=0, after=0):
     end = s.count("\\n", 0, m.end())
     show(label, max(0, start-before), min(len(lines), end+after))
 
-find(r"function ExamPage\\(", "ExamPage", 0, 170)
-find(r"function ExamQuestionStatements\\(", "ExamQuestionStatements", 0, 60)
-find(r"function AdminPage\\(", "AdminPage", 0, 115)
+find(r"function ExamPage", "ExamPage", 0, 170)
+find(r"function ExamQuestionStatements", "ExamQuestionStatements", 0, 60)
+find(r"function AdminPage", "AdminPage", 0, 115)
 for term in ("type AdminQuestion", "type Question", "const [answerValues", "const loadExamForEdit"):
     pos = s.find(term)
     if pos >= 0:
