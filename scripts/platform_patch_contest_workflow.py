@@ -247,6 +247,26 @@ once(
     "pass format controls to AdminPage",
 )
 
+# Make the contest title itself open the announcement in the public directory.
+dir_start = s.find("function PublicContestDirectory(")
+dir_end = s.find("\nfunction ", dir_start + 10)
+if dir_start >= 0 and dir_end > dir_start:
+    directory = s[dir_start:dir_end]
+    title_anchor = "<b>{exam.title}</b>"
+    title_link = "{exam.announcement_url ? <a className='fj-contest-announcement-title' href={exam.announcement_url} target='_blank' rel='noreferrer'><b>{exam.title}</b></a> : <b>{exam.title}</b>}"
+    if "fj-contest-announcement-title" not in directory:
+        if directory.count(title_anchor) != 1:
+            raise SystemExit(f"Could not uniquely locate public contest title: {directory.count(title_anchor)}")
+        directory = directory.replace(title_anchor, title_link, 1)
+        s = s[:dir_start] + directory + s[dir_end:]
+
+# Keep the existing app usable if the administrator has not run migration 022 yet.
+s = s.replace(
+    "if (examResponse.error?.message?.includes('contest_number')) {",
+    "if (examResponse.error?.message?.includes('contest_number') || examResponse.error?.message?.includes('answer_mode') || examResponse.error?.message?.includes('announcement_url')) {",
+    1,
+)
+
 # Show announcement links on the participant contest page.
 once(
     '<div className="exam-heading-panel"><div><div className="eyebrow">مسابقه آنلاین</div><h1>{exam.title}</h1>',
@@ -413,7 +433,7 @@ s = s[:exam_start] + exam_component + s[exam_end:]
 css += r"""
 
 /* Code Axe contest management workspaces and submission stream */
-.exam-info-grid.is-hidden{display:none!important}\n.fj-contest-format-box{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:15px;margin:12px 0 18px;border:1px solid var(--line);border-radius:13px;background:var(--panel-2)}
+.exam-info-grid.is-hidden{display:none!important}\n .fj-contest-announcement-title{color:inherit;text-decoration:none}.fj-contest-announcement-title:hover{color:var(--accent);text-decoration:underline}\n.fj-contest-format-box{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:15px;margin:12px 0 18px;border:1px solid var(--line);border-radius:13px;background:var(--panel-2)}
 .fj-admin-contest-overview,.fj-admin-live-workspace,.fj-admin-builder-workspace{display:grid;gap:16px}
 .fj-admin-contest-list{display:grid}
 .fj-admin-contest-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:15px 0;border-bottom:1px solid var(--line)}
