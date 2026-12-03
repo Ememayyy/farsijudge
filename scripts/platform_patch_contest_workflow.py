@@ -442,22 +442,22 @@ if "fj-exam-announcement-link" not in exam_component:
         "{exam.announcement_url && <a className='fj-exam-announcement-link' href={exam.announcement_url} target='_blank' rel='noreferrer'>اطلاعیهٔ مسابقه <ExternalLink size={15}/></a>}\\n    <div className={'exam-info-grid' + (status === 'active' ? ' is-hidden' : '')}>",
         1,
     )
-exam_component = exam_component.replace(
-    "<p>{exam.description || 'پاسخ هر سؤال را به‌صورت عددی وارد کنید.'}</p>",
-    "<p className={status === 'active' ? 'is-hidden' : ''}>{exam.description || 'پاسخ هر سؤال را به‌صورت عددی وارد کنید.'}</p>",
-    1,
-)
-exam_component = exam_component.replace(
-    "{(exam.tags?.length || exam.announcement) && <div className=\"contest-meta-panel\">",
-    "{status !== 'active' && (exam.tags?.length || exam.announcement) && <div className=\"contest-meta-panel\">",
-    1,
-)
 else:
     exam_component = exam_component.replace(
         '<div className="exam-info-grid">',
         "<div className={'exam-info-grid' + (status === 'active' ? ' is-hidden' : '')}>",
         1,
     )
+exam_component = exam_component.replace(
+    "<p>{exam.description || 'پاسخ هر سؤال را به‌صورت عددی وارد کنید.'}</p>",
+    "<p className={status === 'active' ? 'is-hidden' : ''}>{exam.description || 'پاسخ هر سؤال را به‌صورت عددی وارد کنید.'}</p>",
+    1,
+)
+exam_component = exam_component.replace(
+    "{(exam.tags?.length || exam.announcement) && <div className=\\"contest-meta-panel\\">",
+    "{status !== 'active' && (exam.tags?.length || exam.announcement) && <div className=\\"contest-meta-panel\\">",
+    1,
+)
 s = s[:exam_start] + exam_component + s[exam_end:]
 
 css += r"""
