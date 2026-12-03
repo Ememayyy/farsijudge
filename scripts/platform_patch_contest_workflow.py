@@ -34,8 +34,8 @@ add_type_field("AdminQuestion", "submission_limit?: string")
 
 # Carry contest delivery settings through the existing queries.
 once(
-    "results_release_at,announcement,tags,created_at,created_by",
-    "results_release_at,announcement,tags,answer_mode,announcement_url,created_at,created_by",
+    "end_at_override,allow_late_registration,registration_closes_at,results_release_at,announcement,tags,created_at",
+    "end_at_override,allow_late_registration,registration_closes_at,results_release_at,announcement,tags,answer_mode,announcement_url,created_at",
     "load contest answer mode and announcement",
 )
 once(
@@ -52,13 +52,6 @@ once(
     "title: row.title || '',\n      statement: row.statement || '',\n    })))",
     "title: row.title || '',\n      statement: row.statement || '',\n      options_text: Array.isArray(row.question_options) ? row.question_options.join('\\n') : '',\n      submission_limit: String(row.submission_limit || 1),\n    })))",
     "restore delivery settings into designer",
-)
-
-# The main exam query must include the newly added fields.
-once(
-    "results_release_at,announcement,tags,created_at",
-    "results_release_at,announcement,tags,answer_mode,announcement_url,created_at",
-    "load exam answer mode",
 )
 
 # State for the format and the optional announcement URL.
