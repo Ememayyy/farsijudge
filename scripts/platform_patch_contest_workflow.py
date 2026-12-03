@@ -408,11 +408,6 @@ once(
 
 # Add announcement link and answer mode into ExamPage.
 once(
-    "function ExamPage({ exam, questions, answers, remainingSeconds, status, result, saving, demo, onAnswer, onBack, totalPoints, questionResourceUrl, teamMode }: {",
-    "function ExamPage({ exam, questions, answers, remainingSeconds, status, result, saving, demo, onAnswer, onBack, totalPoints, questionResourceUrl, teamMode }: {",
-    "exam page prop anchor",
-)
-once(
     '<ExamQuestionWorkspace questions={questions} answers={answers} saving={saving} onAnswer={onAnswer} />',
     """<ExamQuestionWorkspace questions={questions} answers={answers} saving={saving} onAnswer={onAnswer} answerMode={exam.answer_mode || 'short_answer'} />""",
     "pass answer mode to question workspace",
