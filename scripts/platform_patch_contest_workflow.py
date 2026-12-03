@@ -1,0 +1,452 @@
+#!/usr/bin/env python3
+"""Contest workspace, answer modes, and Codeforces-style numeric submissions."""
+from pathlib import Path
+import re
+
+app_path = Path("src/App.tsx")
+css_path = Path("src/style.css")
+s = app_path.read_text(encoding="utf-8")
+css = css_path.read_text(encoding="utf-8")
+
+def once(old, new, label, expected=1):
+    global s
+    count = s.count(old)
+    if count != expected:
+        raise SystemExit(f"{label}: expected {expected} matches, found {count}")
+    s = s.replace(old, new)
+
+def add_type_field(type_name, field):
+    global s
+    match = re.search(r"(?:type|interface)\s+" + type_name + r"\s*(?:=\s*)?\{([\s\S]*?)\}", s)
+    if not match:
+        raise SystemExit(f"{type_name} type was not found.")
+    body = match.group(1)
+    field_name = field.split(":")[0].strip()
+    if not re.search(r"\b" + re.escape(field_name) + r"\??\s*:", body):
+        s = s[:match.start(1)] + body + "\n  " + field + "\n" + s[match.end(1):]
+
+add_type_field("Exam", "answer_mode?: 'short_answer' | 'multiple_choice' | 'submission'")
+add_type_field("Exam", "announcement_url?: string | null")
+add_type_field("Question", "question_options?: string[]")
+add_type_field("Question", "submission_limit?: number")
+add_type_field("AdminQuestion", "options_text?: string")
+add_type_field("AdminQuestion", "submission_limit?: string")
+
+# Carry contest delivery settings through the existing queries.
+once(
+    "results_release_at,announcement,tags,created_at,created_by",
+    "results_release_at,announcement,tags,answer_mode,announcement_url,created_at,created_by",
+    "load contest answer mode and announcement",
+)
+once(
+    "client.from('exam_questions').select('id,exam_id,question_number,points,title,statement')",
+    "client.from('exam_questions').select('id,exam_id,question_number,points,title,statement,question_options,submission_limit')",
+    "load participant delivery settings",
+)
+once(
+    "supabase.from('exam_questions').select('question_number,points,title,statement')",
+    "supabase.from('exam_questions').select('question_number,points,title,statement,question_options,submission_limit')",
+    "load designer delivery settings",
+)
+once(
+    "title: row.title || '',\n      statement: row.statement || '',\n    })))",
+    "title: row.title || '',\n      statement: row.statement || '',\n      options_text: Array.isArray(row.question_options) ? row.question_options.join('\\n') : '',\n      submission_limit: String(row.submission_limit || 1),\n    })))",
+    "restore delivery settings into designer",
+)
+
+# The main exam query must include the newly added fields.
+once(
+    "results_release_at,announcement,tags,created_at",
+    "results_release_at,announcement,tags,answer_mode,announcement_url,created_at",
+    "load exam answer mode",
+)
+
+# State for the format and the optional announcement URL.
+once(
+    "const [adminRegistrationMode, setAdminRegistrationMode] = useState<RegistrationMode>('both')",
+    "const [adminRegistrationMode, setAdminRegistrationMode] = useState<RegistrationMode>('both')\n  const [adminAnswerMode, setAdminAnswerMode] = useState<'short_answer' | 'multiple_choice' | 'submission'>('short_answer')\n  const [adminAnnouncementUrl, setAdminAnnouncementUrl] = useState('')",
+    "answer mode designer state",
+)
+once(
+    "setAdminRegistrationMode(exam.registration_mode || 'both')",
+    "setAdminRegistrationMode(exam.registration_mode || 'both')\n    setAdminAnswerMode(exam.answer_mode || 'short_answer')\n    setAdminAnnouncementUrl(exam.announcement_url || '')",
+    "restore contest format while editing",
+)
+once(
+    "setAdminQuestions((questionResponse.data || []).map((row) => ({",
+    "setAdminQuestions((questionResponse.data || []).map((row) => ({",
+    "question editor restore anchor",
+)
+
+# Persist contest-level format and question-level options/attempt limits after the existing secure save.
+once(
+    "if (!failed) {\n      setAdminRegistrationMode('both')",
+    """if (!failed && examId) {
+      const { error: formatError } = await supabase.rpc('set_exam_answer_mode', {
+        p_exam_id: examId,
+        p_answer_mode: adminAnswerMode,
+        p_announcement_url: adminAnnouncementUrl.trim() || null,
+      })
+      if (formatError) {
+        notify('آزمون ذخیره شد اما نوع مسابقه یا لینک اطلاعیه ذخیره نشد: ' + formatError.message, 'error')
+        failed = true
+      }
+    }
+    if (!failed && examId) {
+      const { error: questionSettingsError } = await supabase.rpc('set_exam_question_delivery_settings', {
+        p_exam_id: examId,
+        p_questions: adminQuestions.map((q, i) => ({
+          question_number: i + 1,
+          submission_limit: Number(q.submission_limit || 1),
+          options: (q.options_text || '').split('\\n').map((option) => option.trim()).filter(Boolean),
+        })),
+      })
+      if (questionSettingsError) {
+        notify('آزمون ذخیره شد اما تنظیمات ارسال سؤال‌ها ذخیره نشد: ' + questionSettingsError.message, 'error')
+        failed = true
+      }
+    }
+
+    if (!failed) {
+      setAdminAnswerMode('short_answer')
+      setAdminAnnouncementUrl('')
+      setAdminRegistrationMode('both')""",
+    "save contest delivery settings",
+)
+
+# Reset fields when the designer starts a fresh draft.
+once(
+    "setAdminQuestions([{ answer: '', points: '1' }, { answer: '', points: '1' }, { answer: '', points: '1' }])",
+    "setAdminQuestions([{ answer: '', points: '1', options_text: '', submission_limit: '1' }, { answer: '', points: '1', options_text: '', submission_limit: '1' }, { answer: '', points: '1', options_text: '', submission_limit: '1' }])",
+    "reset question delivery fields",
+)
+
+# Extend AdminPage props with format fields and a clean new-contest action.
+admin_start = s.index("function AdminPage(")
+admin_end = s.index("\nfunction ", admin_start + 10)
+admin = s[admin_start:admin_end]
+if "answerMode, onAnswerMode, announcementUrl, onAnnouncementUrl, onNewExam" not in admin:
+    admin = admin.replace(
+        "onQuestionFile, onSaveControls }: {",
+        "onQuestionFile, onSaveControls, answerMode, onAnswerMode, announcementUrl, onAnnouncementUrl, onNewExam }: {",
+        1,
+    )
+    type_anchor = "onSaveControls: (values: AdminControlValues) => Promise<void>"
+    if type_anchor not in admin:
+        raise SystemExit("AdminPage live-controls prop type not found.")
+    admin = admin.replace(
+        type_anchor,
+        type_anchor + "\n  answerMode: 'short_answer' | 'multiple_choice' | 'submission'; onAnswerMode: (value: 'short_answer' | 'multiple_choice' | 'submission') => void\n  announcementUrl: string; onAnnouncementUrl: (value: string) => void; onNewExam: () => void",
+        1,
+    )
+
+# Add the format picker and announcement URL to the builder.
+builder_anchor = '<div className="question-admin-heading">'
+builder_ui = """<section className="fj-contest-format-box">
+            <label className="field-label">نوع مسابقه
+              <select value={answerMode} onChange={(event) => onAnswerMode(event.target.value as 'short_answer' | 'multiple_choice' | 'submission')}>
+                <option value="short_answer">کوتاه‌پاسخ</option>
+                <option value="multiple_choice">تستی</option>
+                <option value="submission">ارسالی</option>
+              </select>
+            </label>
+            <label className="field-label">لینک اطلاعیه مسابقه
+              <input type="url" value={announcementUrl} onChange={(event) => onAnnouncementUrl(event.target.value)} placeholder="https://code-axe.ir/posts/..." dir="ltr" />
+              <small>با کلیک روی لینک اطلاعیه، صفحه مطلب باز می‌شود.</small>
+            </label>
+          </section>"""
+if builder_anchor not in admin:
+    raise SystemExit("Question builder heading not found in AdminPage.")
+if "fj-contest-format-box" not in admin:
+    admin = admin.replace(builder_anchor, builder_ui + "\n          " + builder_anchor, 1)
+
+# Add per-question options and submission limits to the current problem editor.
+question_anchor = '<div className="fj-question-answer-grid">'
+question_ui = """{answerMode === 'multiple_choice' && <label className="field-label">گزینه‌ها (هر گزینه در یک خط)
+              <textarea rows={3} value={q.options_text || ''} onChange={(e) => onQuestionChange(i, 'options_text', e.target.value)} placeholder={'گزینه اول\\nگزینه دوم\\nگزینه سوم\\nگزینه چهارم'} />
+            </label>}
+            {answerMode === 'submission' && <label className="field-label">حداکثر تعداد ارسال این سؤال
+              <input type="number" min="1" max="100" value={q.submission_limit || '1'} onChange={(e) => onQuestionChange(i, 'submission_limit', e.target.value)} />
+            </label>}"""
+if question_anchor not in admin:
+    raise SystemExit("Question answer grid not found.")
+if "حداکثر تعداد ارسال این سؤال" not in admin:
+    admin = admin.replace(question_anchor, question_ui + "\n            " + question_anchor, 1)
+
+# Replace the current inline management layout with three distinct workspaces.
+if "const [adminView, setAdminView]" not in admin:
+    admin = admin.replace(
+        "  const names = new Map(profiles.map((p) => [p.id, p.full_name] as const))",
+        """  const names = new Map(profiles.map((p) => [p.id, p.full_name] as const))
+  const [adminView, setAdminView] = useState<'overview' | 'builder' | 'live'>('overview')
+  const [liveExamId, setLiveExamId] = useState<string | null>(null)
+  const liveExam = exams.find((exam) => exam.id === liveExamId) || null""",
+        1,
+    )
+    admin = admin.replace(
+        '<div className="page-title-row"><div><div className="eyebrow">پنل مدیریت پیشرفته</div><h1>مدیریت سامانه</h1>',
+        '<div className="page-title-row"><div><div className="eyebrow">پنل مدیریت مسابقات</div><h1>{adminView === \\'overview\\' ? \\'مدیریت آزمون‌ها\\' : adminView === \\'builder\\' ? (editingExamId ? \\'ویرایش آزمون\\' : \\'طراحی آزمون جدید\\') : \\'مدیریت زنده مسابقه\\'}</h1>',
+        1,
+    )
+    admin = admin.replace(
+        '<div className="admin-layout">',
+        """{adminView === 'overview' && <section className="panel-card fj-admin-contest-overview">
+      <div className="panel-title"><div><h2>آزمون‌های طراحی‌شده</h2><p>برای هر مسابقه، ویرایش یا ورود به پنل مدیریت زنده را انتخاب کنید.</p></div><span className="private-chip">{fa(exams.length)} مسابقه</span></div>
+      <div className="fj-admin-contest-list">{exams.map((exam) => <article className="fj-admin-contest-row" key={exam.id}>
+        <div className="fj-admin-contest-copy"><b>{exam.title}</b><small>{dateText(exam.starts_at)} · {exam.is_published ? 'منتشرشده' : 'پیش‌نویس'}</small></div>
+        <div className="fj-admin-contest-actions">
+          <button className="button soft small" onClick={() => { setLiveExamId(exam.id); setAdminView('live') }}>مدیریت زنده</button>
+          <button className="button soft small" onClick={() => { onEditExam(exam); setAdminView('builder') }}>ویرایش</button>
+          <button className="icon-button danger" title="حذف مسابقه" onClick={() => onDeleteExam(exam)}><Trash2 size={16}/></button>
+        </div>
+      </article>)}</div>
+      <button className="button primary fj-admin-new-contest" onClick={() => { onNewExam(); setAdminView('builder') }}><Plus size={17}/>طراحی آزمون جدید</button>
+    </section>}
+    {adminView === 'live' && <div className="fj-admin-live-workspace">
+      <button className="back-button" onClick={() => setAdminView('overview')}><ArrowLeft size={16}/>بازگشت به فهرست آزمون‌ها</button>
+      {liveExam ? <><LiveControlPanel exams={[liveExam]} onSave={onSaveControls}/><ManagerSubmissionTable examId={liveExam.id}/></> : <div className="mini-empty">آزمون انتخاب‌شده پیدا نشد.</div>}
+    </div>}
+    {adminView === 'builder' && <div className="fj-admin-builder-workspace"><button className="back-button" onClick={() => setAdminView('overview')}><ArrowLeft size={16}/>بازگشت به فهرست آزمون‌ها</button>
+    <div className="admin-layout">""",
+        1,
+    )
+    # The original LiveControlPanel was at the top of AdminPage; keep it only in the live workspace.
+    admin = admin.replace('<LiveControlPanel exams={exams} onSave={onSaveControls} />', '', 1)
+    close_anchor = '    <section className="panel-card admin-users">'
+    if close_anchor not in admin:
+        raise SystemExit("Admin users section boundary not found.")
+    admin = admin.replace(close_anchor, '    </div>}\n    <section className="panel-card admin-users">', 1)
+    # User management is kept available in overview, not mixed into contest builder.
+    admin = admin.replace(
+        '    <section className="panel-card admin-users">',
+        '    {adminView === \\'overview\\' && <section className="panel-card admin-users">',
+        1,
+    )
+    # Close conditional around the user-management panel before the fragment closes.
+    final = admin.rfind("  </>\n}")
+    if final < 0:
+        raise SystemExit("AdminPage final fragment boundary not found.")
+    admin = admin[:final] + "    </section>}\n" + admin[final:]
+    # The replacement above wraps the section; remove its old closing tag duplication.
+    admin = admin.replace('    </section>\n    </section>}\n  </>', '    </section>}\n  </>', 1)
+s = s[:admin_start] + admin + s[admin_end:]
+
+# Add the fresh-draft handler and pass the new props to AdminPage.
+once(
+    "  const deleteExam = async (exam: Exam) => {",
+    """  const startNewExam = () => {
+    setEditingExamId(null)
+    setAdminTitle('')
+    setAdminDescription('')
+    setAdminQuestions([{ answer: '', points: '1', options_text: '', submission_limit: '1' }])
+    setAdminAnswerMode('short_answer')
+    setAdminAnnouncementUrl('')
+    setQuestionPdfUrl('')
+    setQuestionFile(null)
+    setQuestionFilePath(null)
+  }
+
+  const deleteExam = async (exam: Exam) => {""",
+    "new contest handler",
+)
+once(
+    "onQuestionPdfUrl={setQuestionPdfUrl} onQuestionFile={setQuestionFile} onSaveControls={saveContestControls}",
+    "onQuestionPdfUrl={setQuestionPdfUrl} onQuestionFile={setQuestionFile} onSaveControls={saveContestControls}\n          answerMode={adminAnswerMode} onAnswerMode={setAdminAnswerMode} announcementUrl={adminAnnouncementUrl} onAnnouncementUrl={setAdminAnnouncementUrl} onNewExam={startNewExam}",
+    "pass format controls to AdminPage",
+)
+
+# Show announcement links on the participant contest page.
+once(
+    '<div className="exam-heading-panel"><div><div className="eyebrow">مسابقه آنلاین</div><h1>{exam.title}</h1>',
+    '<div className="exam-heading-panel"><div><div className="eyebrow">مسابقه آنلاین</div><h1>{exam.title}</h1>',
+    "exam header anchor",
+)
+exam_component_start = s.find("function ExamPage(")
+exam_component_end = s.find("\nfunction ", exam_component_start + 10)
+exam_component = s[exam_component_start:exam_component_end]
+if "exam.announcement_url" not in exam_component:
+    anchor = '<div className="exam-info-grid">'
+    if anchor not in exam_component:
+        raise SystemExit("Exam page metadata anchor not found.")
+    exam_component = exam_component.replace(
+        anchor,
+        '{exam.announcement_url && <a className="fj-exam-announcement-link" href={exam.announcement_url} target="_blank" rel="noreferrer">مشاهده اطلاعیه مسابقه <ExternalLink size={15}/></a>}\n    ' + anchor,
+        1,
+    )
+    s = s[:exam_component_start] + exam_component + s[exam_component_end:]
+
+# Add an isolated manager submission table.
+manager_component = r'''
+function ManagerSubmissionTable({ examId }: { examId: string }) {
+  const [rows, setRows] = useState<{ submission_number: number; username: string; display_name: string; question_number: number; answer: number; verdict: string; submitted_at: string; team_name: string | null }[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    let alive = true
+    const load = async () => {
+      if (!supabase) { setError('اتصال پایگاه داده در دسترس نیست.'); setLoading(false); return }
+      const { data, error: loadError } = await supabase.rpc('get_exam_submissions_for_manager', { p_exam_id: examId })
+      if (!alive) return
+      if (loadError) setError(loadError.message)
+      else setRows((data || []) as typeof rows)
+      setLoading(false)
+    }
+    void load()
+    const timer = window.setInterval(() => { void load() }, 15000)
+    return () => { alive = false; window.clearInterval(timer) }
+  }, [examId])
+  return <section className="panel-card fj-submissions-panel">
+    <div className="panel-title"><div><div className="eyebrow">SUBMISSION STREAM</div><h2>ارسال‌های شرکت‌کنندگان</h2><p>جدیدترین ارسال‌ها در ابتدا نمایش داده می‌شوند.</p></div><span className="private-chip">{fa(rows.length)} ارسال</span></div>
+    {loading ? <div className="mini-empty">در حال دریافت ارسال‌ها...</div> : error ? <div className="notice error">{error}</div> : rows.length === 0 ? <div className="mini-empty">هنوز ارسالی ثبت نشده است.</div> :
+      <div className="fj-submissions-table-wrap"><table className="fj-submissions-table"><thead><tr><th>شماره</th><th>کاربر</th><th>سؤال</th><th>جواب</th><th>وضعیت</th><th>تاریخ</th></tr></thead><tbody>
+        {rows.map((row) => <tr key={row.submission_number}><td dir="ltr">#{row.submission_number}</td><td><b>{row.display_name}</b><small dir="ltr">@{row.username}</small>{row.team_name && <small>{row.team_name}</small>}</td><td>{fa(row.question_number)}</td><td dir="ltr">{row.answer}</td><td><span className={row.verdict === 'accepted' ? 'fj-verdict accepted' : 'fj-verdict wrong'}>{row.verdict === 'accepted' ? 'Accepted' : 'Wrong Answer'}</span></td><td dir="ltr">{new Date(row.submitted_at).toLocaleString('fa-IR')}</td></tr>)}
+      </tbody></table></div>}
+  </section>
+}
+
+'''
+if "function ManagerSubmissionTable(" not in s:
+    once("function ProfilePage(", manager_component + "function ProfilePage(", "insert manager submission table")
+
+# Participant submission history is returned by a protected RPC; answer key is present only for Accepted.
+participant_history = r'''
+function MySubmissionHistory({ examId, refresh }: { examId: string; refresh: number }) {
+  const [rows, setRows] = useState<{ submission_number: number; question_number: number; answer: number; verdict: string; submitted_at: string; correct_answer: number | null }[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    let alive = true
+    const load = async () => {
+      if (!supabase) { setError('اتصال پایگاه داده در دسترس نیست.'); setLoading(false); return }
+      const { data, error: loadError } = await supabase.rpc('get_my_exam_submissions', { p_exam_id: examId })
+      if (!alive) return
+      if (loadError) setError(loadError.message)
+      else setRows((data || []) as typeof rows)
+      setLoading(false)
+    }
+    void load()
+    return () => { alive = false }
+  }, [examId, refresh])
+  return <section className="fj-my-submissions">
+    <div className="fj-my-submissions-head"><b>ارسال‌های من</b><span>{fa(rows.length)} ارسال</span></div>
+    {loading ? <small>در حال دریافت سوابق...</small> : error ? <small className="error-text">{error}</small> : rows.length === 0 ? <small>هنوز پاسخی ارسال نکرده‌اید.</small> :
+      <div className="fj-my-submissions-list">{rows.map((row) => <article key={row.submission_number}>
+        <b dir="ltr">#{row.submission_number}</b><span>سؤال {fa(row.question_number)}</span><span dir="ltr">{row.answer}</span>
+        <strong className={row.verdict === 'accepted' ? 'accepted' : 'wrong'}>{row.verdict === 'accepted' ? 'Accepted' : 'Wrong Answer'}</strong>
+        {row.verdict === 'accepted' && row.correct_answer !== null && <span>پاسخ صحیح: <b dir="ltr">{row.correct_answer}</b></span>}
+        <time>{new Date(row.submitted_at).toLocaleString('fa-IR')}</time>
+      </article>)}</div>}
+  </section>
+}
+
+'''
+if "function MySubmissionHistory(" not in s:
+    once("function ExamQuestionWorkspace(", participant_history + "function ExamQuestionWorkspace(", "insert participant submission history")
+
+# Add answer mode to the workspace and a submit action that creates an immutable submission.
+once(
+    "function ExamQuestionWorkspace({ questions, answers, saving, onAnswer }: {\n  questions: Question[]\n  answers: Record<number, string>\n  saving: boolean\n  onAnswer: (questionNumber: number, value: string) => void\n}) {",
+    """function ExamQuestionWorkspace({ questions, answers, saving, onAnswer, answerMode = 'short_answer' }: {
+  questions: Question[]
+  answers: Record<number, string>
+  saving: boolean
+  onAnswer: (questionNumber: number, value: string) => void
+  answerMode?: 'short_answer' | 'multiple_choice' | 'submission'
+}) {""",
+    "workspace answer mode",
+)
+once(
+    "  const [selectedQuestionNumber, setSelectedQuestionNumber] = useState<number | null>(null)",
+    "  const [selectedQuestionNumber, setSelectedQuestionNumber] = useState<number | null>(null)\n  const [submitBusy, setSubmitBusy] = useState(false)\n  const [submitNotice, setSubmitNotice] = useState('')\n  const [submissionRefresh, setSubmissionRefresh] = useState(0)",
+    "workspace submission state",
+)
+once(
+    "      <label className=\"fj-question-answer-field\">\n        <span>پاسخ نهایی</span>\n        <input\n          type=\"text\"\n          inputMode=\"decimal\"\n          dir=\"ltr\"\n          autoComplete=\"off\"\n          value={answers[activeQuestion.question_number] ?? ''}\n          onChange={(event) => onAnswer(activeQuestion.question_number, event.target.value)}\n          placeholder=\"پاسخ عددی را وارد کنید\"\n        />\n      </label>",
+    """      <label className="fj-question-answer-field">
+        <span>{answerMode === 'multiple_choice' ? 'گزینهٔ انتخابی' : 'پاسخ نهایی'}</span>
+        {answerMode === 'multiple_choice' && activeQuestion.question_options?.length ? <select value={answers[activeQuestion.question_number] ?? ''} onChange={(event) => onAnswer(activeQuestion.question_number, event.target.value)}>
+          <option value="">یک گزینه انتخاب کنید</option>
+          {activeQuestion.question_options.map((option, index) => <option key={index} value={String(index + 1)}>{fa(index + 1)}. {option}</option>)}
+        </select> : <input type="text" inputMode="decimal" dir="ltr" autoComplete="off" value={answers[activeQuestion.question_number] ?? ''} onChange={(event) => onAnswer(activeQuestion.question_number, event.target.value)} placeholder="پاسخ عددی را وارد کنید" />}
+      </label>
+      {answerMode === 'submission' && <div className="fj-submit-answer-box">
+        <button type="button" className="button primary" disabled={submitBusy || !validNumber(answers[activeQuestion.question_number] || '')} onClick={async () => {
+          if (!supabase || !examId) return
+          setSubmitBusy(true); setSubmitNotice('')
+          const { data, error } = await supabase.rpc('submit_exam_numeric_answer', { p_exam_id: examId, p_question_number: activeQuestion.question_number, p_answer: answers[activeQuestion.question_number] })
+          if (error) setSubmitNotice(error.message)
+          else {
+            const row = Array.isArray(data) ? data[0] : data
+            setSubmitNotice(row ? 'ارسال #' + row.submission_number + (row.verdict === 'accepted' ? ' · Accepted' : ' · Wrong Answer') : 'پاسخ ارسال شد.')
+            setSubmissionRefresh((value) => value + 1)
+          }
+          setSubmitBusy(false)
+        }}>{submitBusy ? 'در حال ارسال...' : 'ارسال پاسخ'}<ArrowLeft size={16}/></button>
+        {submitNotice && <small>{submitNotice}</small>}
+      </div>}
+      {answerMode === 'submission' && <MySubmissionHistory examId={examId} refresh={submissionRefresh}/>}""",
+    "add explicit submit action and history",
+)
+
+# Add announcement link and answer mode into ExamPage.
+once(
+    "function ExamPage({ exam, questions, answers, remainingSeconds, status, result, saving, demo, onAnswer, onBack, totalPoints, questionResourceUrl, teamMode }: {",
+    "function ExamPage({ exam, questions, answers, remainingSeconds, status, result, saving, demo, onAnswer, onBack, totalPoints, questionResourceUrl, teamMode }: {",
+    "exam page prop anchor",
+)
+once(
+    '<ExamQuestionWorkspace questions={questions} answers={answers} saving={saving} onAnswer={onAnswer} />',
+    '<ExamQuestionWorkspace questions={questions} answers={answers} saving={saving} onAnswer={onAnswer} answerMode={exam.answer_mode || \\'short_answer\\'} />',
+    "pass answer mode to question workspace",
+)
+
+# Improve exam page focus after start by suppressing redundant metadata while active.
+exam_start = s.find("function ExamPage(")
+exam_end = s.find("\nfunction ", exam_start + 10)
+exam_component = s[exam_start:exam_end]
+if "fj-exam-announcement-link" not in exam_component:
+    exam_component = exam_component.replace(
+        '<div className="exam-info-grid">',
+        '{exam.announcement_url && <a className="fj-exam-announcement-link" href={exam.announcement_url} target="_blank" rel="noreferrer">اطلاعیهٔ مسابقه <ExternalLink size={15}/></a>}\n    <div className="exam-info-grid">',
+        1,
+    )
+s = s[:exam_start] + exam_component + s[exam_end:]
+
+css += r"""
+
+/* Code Axe contest management workspaces and submission stream */
+.fj-contest-format-box{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:15px;margin:12px 0 18px;border:1px solid var(--line);border-radius:13px;background:var(--panel-2)}
+.fj-admin-contest-overview,.fj-admin-live-workspace,.fj-admin-builder-workspace{display:grid;gap:16px}
+.fj-admin-contest-list{display:grid}
+.fj-admin-contest-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:15px 0;border-bottom:1px solid var(--line)}
+.fj-admin-contest-copy{display:grid;gap:5px;min-width:0}
+.fj-admin-contest-copy b{font-size:13px}
+.fj-admin-contest-copy small{color:var(--muted);font-size:10px}
+.fj-admin-contest-actions{display:flex;flex-wrap:wrap;gap:7px}
+.fj-admin-new-contest{justify-self:start;margin-top:8px}
+.fj-admin-builder-workspace .admin-side{display:none}
+.fj-admin-builder-workspace .admin-layout{grid-template-columns:minmax(0,1fr)}
+.fj-admin-live-workspace .live-controls-panel{margin-top:0}
+.fj-exam-announcement-link{display:inline-flex;align-items:center;gap:8px;width:max-content;max-width:100%;padding:9px 13px;border:1px solid color-mix(in srgb,var(--accent) 28%,var(--line));border-radius:10px;background:color-mix(in srgb,var(--accent) 8%,var(--panel));color:var(--accent);font-size:11px;font-weight:850}
+.fj-submissions-panel{min-width:0}
+.fj-submissions-table-wrap{overflow:auto}
+.fj-submissions-table{width:100%;border-collapse:collapse;min-width:680px}
+.fj-submissions-table th,.fj-submissions-table td{padding:11px 12px;border-bottom:1px solid var(--line);text-align:right;font-size:11px;white-space:nowrap}
+.fj-submissions-table td small{display:block;color:var(--muted);font-size:9px}
+.fj-verdict{display:inline-flex;padding:4px 8px;border-radius:7px;font-size:10px;font-weight:850}
+.fj-verdict.accepted,.fj-my-submissions-list .accepted{color:#15966c;background:rgba(21,150,108,.1)}
+.fj-verdict.wrong,.fj-my-submissions-list .wrong{color:#d65e6b;background:rgba(214,94,107,.1)}
+.fj-submit-answer-box{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px}
+.fj-submit-answer-box small{color:var(--muted);font-size:10px}
+.fj-my-submissions{margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}
+.fj-my-submissions-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:12px}
+.fj-my-submissions-head span,.fj-my-submissions>small{color:var(--muted);font-size:10px}
+.fj-my-submissions-list{display:grid;gap:7px}
+.fj-my-submissions-list article{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--panel-2);font-size:10px}
+.fj-my-submissions-list time{margin-inline-start:auto;color:var(--muted);font-size:9px}
+.fj-my-submissions-list strong{padding:4px 7px;border-radius:6px}
+@media(max-width:700px){.fj-contest-format-box{grid-template-columns:1fr}.fj-admin-contest-row{align-items:flex-start;flex-direction:column}.fj-admin-contest-actions{width:100%}.fj-admin-contest-actions .button{flex:1}.fj-my-submissions-list time{width:100%;margin-inline-start:0}}
+"""
+app_path.write_text(s, encoding="utf-8")
+css_path.write_text(css, encoding="utf-8")
+print("Contest formats, separate management views, numeric submissions and history installed.")
