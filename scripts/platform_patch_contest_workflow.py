@@ -215,23 +215,12 @@ if "const [adminView, setAdminView]" not in admin:
     )
     # The original LiveControlPanel was at the top of AdminPage; keep it only in the live workspace.
     admin = admin.replace('<LiveControlPanel exams={exams} onSave={onSaveControls} />', '', 1)
-    close_anchor = '    <section className="panel-card admin-users">'
-    if close_anchor not in admin:
-        raise SystemExit("Admin users section boundary not found.")
-    admin = admin.replace(close_anchor, '    </div>}\n    <section className="panel-card admin-users">', 1)
-    # User management is kept available in overview, not mixed into contest builder.
-    admin = admin.replace(
-        '    <section className="panel-card admin-users">',
-        "    {adminView === 'overview' && <section className=\"panel-card admin-users\">",
-        1,
-    )
-    # Close conditional around the user-management panel before the fragment closes.
+    # Close the builder workspace after the existing admin content. Later
+    # patches may move user administration into its own route.
     final = admin.rfind("  </>\n}")
     if final < 0:
         raise SystemExit("AdminPage final fragment boundary not found.")
-    admin = admin[:final] + "    </section>}\n" + admin[final:]
-    # The replacement above wraps the section; remove its old closing tag duplication.
-    admin = admin.replace('    </section>\n    </section>}\n  </>', '    </section>}\n  </>', 1)
+    admin = admin[:final] + "    </div>}\n" + admin[final:]
 s = s[:admin_start] + admin + s[admin_end:]
 
 # Add the fresh-draft handler and pass the new props to AdminPage.
