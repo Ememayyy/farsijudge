@@ -135,11 +135,17 @@ admin_start = s.index("function AdminPage(")
 admin_end = s.index("\nfunction ", admin_start + 10)
 admin = s[admin_start:admin_end]
 if "answerMode, onAnswerMode, announcementUrl, onAnnouncementUrl, onNewExam" not in admin:
-    admin = admin.replace(
-        "onQuestionFile, onSaveControls }: {",
-        "onQuestionFile, onSaveControls, answerMode, onAnswerMode, announcementUrl, onAnnouncementUrl, onNewExam }: {",
-        1,
-    )
+    head_end = admin.find("}: {")
+    if head_end < 0:
+        raise SystemExit("AdminPage prop destructuring boundary not found.")
+    head = admin[:head_end]
+    if "onRegistrationMode" in head:
+        head = head.replace("onRegistrationMode", "onRegistrationMode, answerMode, onAnswerMode, announcementUrl, onAnnouncementUrl, onNewExam", 1)
+    elif "onSaveControls" in head:
+        head = head.replace("onSaveControls", "onSaveControls, answerMode, onAnswerMode, announcementUrl, onAnnouncementUrl, onNewExam", 1)
+    else:
+        raise SystemExit("AdminPage prop destructuring anchor not found.")
+    admin = head + admin[head_end:]
     type_anchor = "onSaveControls: (values: AdminControlValues) => Promise<void>"
     if type_anchor not in admin:
         raise SystemExit("AdminPage live-controls prop type not found.")
