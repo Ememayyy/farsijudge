@@ -7,6 +7,7 @@ import re
 import sys
 import time
 from urllib.error import URLError, HTTPError
+from http.client import IncompleteRead
 from urllib.parse import urljoin
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
@@ -34,7 +35,11 @@ def get(url: str) -> tuple[int, bytes, str | None]:
         with opener.open(request, timeout=25) as response:
             return response.status, response.read(), None
     except HTTPError as exc:
-        return exc.code, exc.read(), exc.headers.get("Location")
+        try:
+            body = exc.read()
+        except IncompleteRead as read_error:
+            body = read_error.partial or b""
+        return exc.code, body, exc.headers.get("Location")
 
 last_error: Exception | None = None
 html = b""
