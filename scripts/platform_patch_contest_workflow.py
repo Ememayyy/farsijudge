@@ -195,7 +195,7 @@ if "const [adminView, setAdminView]" not in admin:
     )
     admin = admin.replace(
         '<div className="page-title-row"><div><div className="eyebrow">پنل مدیریت پیشرفته</div><h1>مدیریت سامانه</h1>',
-        '<div className="page-title-row"><div><div className="eyebrow">پنل مدیریت مسابقات</div><h1>{adminView === \\'overview\\' ? \\'مدیریت آزمون‌ها\\' : adminView === \\'builder\\' ? (editingExamId ? \\'ویرایش آزمون\\' : \\'طراحی آزمون جدید\\') : \\'مدیریت زنده مسابقه\\'}</h1>',
+        """<div className="page-title-row"><div><div className="eyebrow">پنل مدیریت مسابقات</div><h1>{adminView === 'overview' ? 'مدیریت آزمون‌ها' : adminView === 'builder' ? (editingExamId ? 'ویرایش آزمون' : 'طراحی آزمون جدید') : 'مدیریت زنده مسابقه'}</h1>""",
         1,
     )
     admin = admin.replace(
@@ -229,7 +229,7 @@ if "const [adminView, setAdminView]" not in admin:
     # User management is kept available in overview, not mixed into contest builder.
     admin = admin.replace(
         '    <section className="panel-card admin-users">',
-        '    {adminView === \\'overview\\' && <section className="panel-card admin-users">',
+        "    {adminView === 'overview' && <section className=\"panel-card admin-users\">",
         1,
     )
     # Close conditional around the user-management panel before the fragment closes.
@@ -406,7 +406,7 @@ once(
 )
 once(
     '<ExamQuestionWorkspace questions={questions} answers={answers} saving={saving} onAnswer={onAnswer} />',
-    '<ExamQuestionWorkspace questions={questions} answers={answers} saving={saving} onAnswer={onAnswer} answerMode={exam.answer_mode || \\'short_answer\\'} />',
+    """<ExamQuestionWorkspace questions={questions} answers={answers} saving={saving} onAnswer={onAnswer} answerMode={exam.answer_mode || 'short_answer'} />""",
     "pass answer mode to question workspace",
 )
 
