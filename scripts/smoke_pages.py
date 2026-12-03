@@ -30,7 +30,7 @@ class RejectRedirects(HTTPRedirectHandler):
 opener = build_opener(RejectRedirects())
 
 def get(url: str) -> tuple[int, bytes, str | None]:
-    request = Request(url, headers={"User-Agent": "Code-Axe-Pages-Smoke/1.0"})
+    request = Request(url, headers={"User-Agent": "Code-Axe-Pages-Smoke/1.0", "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"})
     try:
         with opener.open(request, timeout=25) as response:
             return response.status, response.read(), None
