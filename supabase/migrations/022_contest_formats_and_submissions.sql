@@ -145,6 +145,20 @@ begin
     raise exception 'برای ارسال پاسخ باید در مسابقه ثبت‌نام کرده باشید.';
   end if;
 
+  if v_team_id is not null then
+    if not exists (
+      select 1 from public.exam_attempts a
+      where a.exam_id = p_exam_id and a.team_id = v_team_id
+    ) then
+      raise exception 'ابتدا مسابقه را باز کنید.';
+    end if;
+  elsif not exists (
+    select 1 from public.exam_attempts a
+    where a.exam_id = p_exam_id and a.user_id = v_uid and a.team_id is null
+  ) then
+    raise exception 'ابتدا مسابقه را باز کنید.';
+  end if;
+
   select q.submission_limit into v_limit
   from public.exam_questions q
   where q.exam_id = p_exam_id and q.question_number = p_question_number
