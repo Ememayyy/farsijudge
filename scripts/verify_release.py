@@ -524,6 +524,10 @@ if contest_formats_migration.is_file():
         "case when s.verdict = 'accepted' then k.correct_answer else null end",
         "function public.set_exam_answer_mode",
         "function public.set_exam_question_delivery_settings",
+        "create function public.get_public_contests()",
+        "announcement_url text",
+        "from public.exam_attempts a",
+        "order by s.submitted_at desc, s.submission_number desc",
     ):
         check(required in contest_formats_sql, f"Migration 022 is missing contest/submission contract: {required}.")
 
@@ -540,12 +544,44 @@ if question_title_patch.is_file():
     ):
         check(required in patch_sql, f"The question-title patch is missing required UI behavior: {required}.")
 
+contest_workflow_patch = ROOT / "scripts" / "platform_patch_contest_workflow.py"
+check(contest_workflow_patch.is_file(), "The contest workflow UI patch is missing.")
+if contest_workflow_patch.is_file():
+    contest_workflow_source = contest_workflow_patch.read_text(encoding="utf-8")
+    for required in (
+        "fj-admin-contest-overview",
+        "fj-admin-live-workspace",
+        "fj-contest-format-box",
+        "fj-submission-page",
+        "fj-submissions-table",
+        "submit_exam_numeric_answer",
+        "get_my_exam_submissions",
+        "get_exam_submissions_for_manager",
+        "set_exam_answer_mode",
+        "set_exam_question_delivery_settings",
+        "showSubmissionsPage",
+    ):
+        check(required in contest_workflow_source, f"The contest workflow patch is missing: {required}.")
+
 built_assets = ROOT / "farsijudge" / "dist" / "assets"
 if built_assets.is_dir():
     built_scripts = list(built_assets.glob("*.js"))
     bundle = "\n".join(asset.read_text(encoding="utf-8", errors="replace") for asset in built_scripts)
-    for required in ("fj-question-list-page", "fj-question-detail-layout", "fj-question-title-input"):
-        check(required in bundle, f"The built frontend is missing question-title UI: {required}.")
+    for required in (
+        "fj-question-list-page",
+        "fj-question-detail-layout",
+        "fj-question-title-input",
+        "fj-admin-contest-overview",
+        "fj-admin-live-workspace",
+        "fj-contest-format-box",
+        "fj-contest-announcement-title",
+        "fj-submission-page",
+        "fj-submissions-table",
+        "submit_exam_numeric_answer",
+        "get_my_exam_submissions",
+        "get_exam_submissions_for_manager",
+    ):
+        check(required in bundle, f"The built frontend is missing contest workflow UI: {required}.")
 
 migration_path = MIGRATIONS / "010_public_review_leaderboard_designers.sql"
 check(migration_path.is_file(), "Migration 010 is missing from the built source tree.")
