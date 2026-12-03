@@ -95,6 +95,7 @@ as $$
 declare
   v_uid uuid := (select auth.uid());
   v_team_id uuid;
+  v_captain_id uuid;
   v_answer numeric;
   v_correct numeric;
   v_limit integer;
@@ -135,8 +136,9 @@ begin
     raise exception 'ارسال پاسخ فقط در زمان برگزاری مسابقه مجاز است.';
   end if;
 
-  select etr.team_id into v_team_id
+  select etr.team_id, t.captain_id into v_team_id, v_captain_id
   from public.exam_team_registrations etr
+  join public.teams t on t.id = etr.team_id
   join public.team_members tm on tm.team_id = etr.team_id
   where etr.exam_id = p_exam_id and tm.user_id = v_uid
   limit 1;
@@ -200,6 +202,23 @@ begin
   values (p_exam_id, p_question_number, v_uid, v_team_id, v_answer, v_verdict)
   returning exam_submissions.submission_number, exam_submissions.submitted_at
     into v_submission_number, submitted_at;
+
+  -- Only Accepted submissions are promoted to the existing answer table,
+  -- so the regular contest scoreboard awards points without counting drafts
+  -- or Wrong Answer attempts.
+  if v_verdict = 'accepted' then
+    if v_team_id is not null then
+      insert into public.exam_answers(exam_id, user_id, team_id, question_number, answer)
+      values (p_exam_id, v_captain_id, v_team_id, p_question_number, v_answer)
+      on conflict (exam_id, team_id, question_number) where team_id is not null
+      do update set answer = excluded.answer, updated_at = pg_catalog.now();
+    else
+      insert into public.exam_answers(exam_id, user_id, question_number, answer)
+      values (p_exam_id, v_uid, p_question_number, v_answer)
+      on conflict (exam_id, user_id, question_number)
+      do update set answer = excluded.answer, updated_at = pg_catalog.now();
+    end if;
+  end if;
 
   submission_number := v_submission_number;
   verdict := v_verdict;
