@@ -405,10 +405,10 @@ if APP.is_file():
           "Contest dashboard is missing the unregistration action.")
     check("get_contest_participants" in app and "شرکت‌کنندگان" in app,
           "Contest participant directory is missing from the public/dashboard UI.")
-    check("question.statement" in app and "question statement" not in app.lower(),
-          "Contest problem statements are not rendered in the live contest room.")
-    check("status === 'active' && <ExamQuestionStatements" in app,
-          "Live question statements must only render while the contest is active.")
+    check("activeQuestion.statement" in app and "fj-question-statement" in app,
+          "Contest problem statements are not rendered in the live question room.")
+    check("status === 'active' && <>" in app and "<ExamQuestionWorkspace" in app,
+          "The question list and answer workspace must only render while the contest is active.")
     check("points: '500'" in app and "امتیاز سؤال" in app,
           "New questions must default to 500 points and use the امتیاز label.")
     check("registrationMode={adminRegistrationMode}" in app and "registration_mode" in app,
