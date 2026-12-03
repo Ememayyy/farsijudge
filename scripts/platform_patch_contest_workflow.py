@@ -192,9 +192,11 @@ if "fj-contest-format-box" not in admin:
 question_anchor = '<div className="fj-question-answer-grid">'
 question_ui = """{answerMode === 'multiple_choice' && <label className="field-label">گزینه‌ها (هر گزینه در یک خط)
               <textarea rows={3} value={q.options_text || ''} onChange={(e) => onQuestionChange(i, 'options_text', e.target.value)} placeholder={'گزینه اول\\nگزینه دوم\\nگزینه سوم\\nگزینه چهارم'} />
+              <small>پاسخ صحیح را با شماره گزینه وارد کنید؛ گزینه اول شماره ۱ است.</small>
             </label>}
             {answerMode === 'submission' && <label className="field-label">حداکثر تعداد ارسال این سؤال
               <input type="number" min="1" max="100" value={q.submission_limit || '1'} onChange={(e) => onQuestionChange(i, 'submission_limit', e.target.value)} />
+              <small>ارسال‌های نادرست نیز از سهمیه این سؤال کم می‌کنند.</small>
             </label>}"""
 if question_anchor not in admin:
     raise SystemExit("Question answer grid not found.")
@@ -508,7 +510,9 @@ s = s[:exam_start] + exam_component + s[exam_end:]
 css += r"""
 
 /* Code Axe contest management workspaces and submission stream */
-.exam-info-grid.is-hidden,.exam-heading-panel p.is-hidden{display:none!important}\n .fj-contest-announcement-title{color:inherit;text-decoration:none}.fj-contest-announcement-title:hover{color:var(--accent);text-decoration:underline}\n.fj-contest-format-box{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:15px;margin:12px 0 18px;border:1px solid var(--line);border-radius:13px;background:var(--panel-2)}
+.exam-info-grid.is-hidden,.exam-heading-panel p.is-hidden{display:none!important}
+ .fj-contest-announcement-title{color:inherit;text-decoration:none}.fj-contest-announcement-title:hover{color:var(--accent);text-decoration:underline}
+.fj-contest-format-box{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:15px;margin:12px 0 18px;border:1px solid var(--line);border-radius:13px;background:var(--panel-2)}
 .fj-admin-contest-overview,.fj-admin-live-workspace,.fj-admin-builder-workspace{display:grid;gap:16px}
 .fj-admin-contest-list{display:grid}
 .fj-admin-contest-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:15px 0;border-bottom:1px solid var(--line)}
@@ -531,7 +535,8 @@ css += r"""
 .fj-verdict.wrong,.fj-my-submissions-list .wrong{color:#d65e6b;background:rgba(214,94,107,.1)}
 .fj-submit-answer-box{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px}
 .fj-submit-answer-box small{color:var(--muted);font-size:10px}
-.fj-submission-page .fj-my-submissions{margin:0;padding:16px 20px 20px;border-top:0}\n.fj-my-submissions{margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}
+.fj-submission-page .fj-my-submissions{margin:0;padding:16px 20px 20px;border-top:0}
+.fj-my-submissions{margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}
 .fj-my-submissions-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:12px}
 .fj-my-submissions-head span,.fj-my-submissions>small{color:var(--muted);font-size:10px}
 .fj-my-submissions-list{display:grid;gap:7px}
