@@ -99,6 +99,7 @@ declare
   v_end_at timestamptz;
   v_submission_number bigint;
   v_verdict text;
+  v_answer_mode text;
 begin
   if v_uid is null then
     raise exception 'برای ارسال پاسخ ابتدا وارد حساب کاربری شوید.';
@@ -114,10 +115,14 @@ begin
     raise exception 'پاسخ باید یک عدد معتبر باشد.';
   end;
 
-  select coalesce(e.end_at_override, e.starts_at + pg_catalog.make_interval(mins => e.duration_minutes))
-    into v_end_at
+  select coalesce(e.end_at_override, e.starts_at + pg_catalog.make_interval(mins => e.duration_minutes)), e.answer_mode
+    into v_end_at, v_answer_mode
   from public.exams e
   where e.id = p_exam_id and e.is_published is true;
+
+  if v_answer_mode <> 'submission' then
+    raise exception 'این مسابقه از نوع ارسال پاسخ نیست.';
+  end if;
 
   if v_end_at is null then
     raise exception 'مسابقه پیدا نشد یا منتشر نشده است.';
