@@ -1,0 +1,26 @@
+name: Export contest source for inspection
+
+on:
+  push:
+    branches: [work/contest-platform-redesign]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  export-source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract project source
+        run: |
+          tar -xzf farsijudge-source.tar.gz
+          tar -czf contest-source-export.tar.gz farsijudge
+      - name: Upload source artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: contest-source-export
+          path: contest-source-export.tar.gz
+          retention-days: 1
