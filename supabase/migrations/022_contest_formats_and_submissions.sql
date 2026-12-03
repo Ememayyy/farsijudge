@@ -147,7 +147,8 @@ begin
 
   select q.submission_limit into v_limit
   from public.exam_questions q
-  where q.exam_id = p_exam_id and q.question_number = p_question_number;
+  where q.exam_id = p_exam_id and q.question_number = p_question_number
+  for update;
 
   if v_limit is null then
     raise exception 'شماره سؤال نامعتبر است.';
