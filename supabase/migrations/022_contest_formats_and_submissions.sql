@@ -321,6 +321,8 @@ declare
   v_number integer;
   v_limit integer;
   v_options jsonb;
+  v_answer_mode text;
+  v_correct_answer numeric;
 begin
   if not public.can_manage_exam(p_exam_id) then
     raise exception 'اجازه ویرایش سؤال‌های این مسابقه را ندارید.';
@@ -328,6 +330,7 @@ begin
   if pg_catalog.jsonb_typeof(p_questions) <> 'array' then
     raise exception 'تنظیمات سؤال‌ها نامعتبر است.';
   end if;
+  select e.answer_mode into v_answer_mode from public.exams e where e.id = p_exam_id;
 
   for v_item in select value from pg_catalog.jsonb_array_elements(p_questions)
   loop
@@ -342,6 +345,17 @@ begin
     end if;
     if pg_catalog.jsonb_array_length(v_options) > 10 then
       raise exception 'هر سؤال حداکثر می‌تواند ۱۰ گزینه داشته باشد.';
+    end if;
+    if v_answer_mode = 'multiple_choice' then
+      if pg_catalog.jsonb_array_length(v_options) < 2 then
+        raise exception 'هر سؤال تستی باید حداقل دو گزینه داشته باشد.';
+      end if;
+      select k.correct_answer into v_correct_answer from public.exam_answer_keys k
+      where k.exam_id = p_exam_id and k.question_number = v_number;
+      if v_correct_answer is null or v_correct_answer <> pg_catalog.trunc(v_correct_answer)
+         or v_correct_answer < 1 or v_correct_answer > pg_catalog.jsonb_array_length(v_options) then
+        raise exception 'پاسخ صحیح باید شماره یکی از گزینه‌های سؤال باشد.';
+      end if;
     end if;
     update public.exam_questions
     set submission_limit = v_limit,
