@@ -46,12 +46,12 @@ if legacy_start >= 0:
     s = s[:legacy_start] + legacy_query + s[legacy_end:]
 once(
     "client.from('exam_questions').select('id,exam_id,question_number,points,title,statement')",
-    "client.from('exam_questions').select('id,exam_id,question_number,points,title,statement,question_options,submission_limit')",
+    "client.from('exam_questions').select('*')",
     "load participant delivery settings",
 )
 once(
     "supabase.from('exam_questions').select('question_number,points,title,statement')",
-    "supabase.from('exam_questions').select('question_number,points,title,statement,question_options,submission_limit')",
+    "supabase.from('exam_questions').select('*')",
     "load designer delivery settings",
 )
 once(
