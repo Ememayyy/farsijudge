@@ -38,6 +38,12 @@ query_anchor = "results_release_at,announcement,tags,contest_number,created_at"
 if query_anchor not in s:
     raise SystemExit("Contest query with contest_number was not found.")
 s = s.replace(query_anchor, "results_release_at,announcement,tags,answer_mode,announcement_url,contest_number,created_at")
+legacy_start = s.find("const legacyExamResponse = await supabase.from('exams')")
+if legacy_start >= 0:
+    legacy_end = s.find("if (profileResponse.data)", legacy_start)
+    legacy_query = s[legacy_start:legacy_end]
+    legacy_query = legacy_query.replace(",answer_mode,announcement_url", "")
+    s = s[:legacy_start] + legacy_query + s[legacy_end:]
 once(
     "client.from('exam_questions').select('id,exam_id,question_number,points,title,statement')",
     "client.from('exam_questions').select('id,exam_id,question_number,points,title,statement,question_options,submission_limit')",
