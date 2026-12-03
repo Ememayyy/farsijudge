@@ -390,7 +390,7 @@ language sql
 stable
 security definer
 set search_path = ''
-as $
+as $contest_feed$
   select
     e.id,
     e.title,
@@ -406,7 +406,7 @@ as $
   where e.is_published is true
     and e.is_virtual is false
   order by e.starts_at desc, e.contest_number desc;
-$;
+$contest_feed$;
 revoke all on function public.get_public_contests() from public;
 grant execute on function public.get_public_contests() to anon, authenticated;
 
