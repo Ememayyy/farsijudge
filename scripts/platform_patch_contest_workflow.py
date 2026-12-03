@@ -248,8 +248,8 @@ once(
     "new contest handler",
 )
 once(
-    "onQuestionPdfUrl={setQuestionPdfUrl} onQuestionFile={setQuestionFile} onSaveControls={saveContestControls}",
-    "onQuestionPdfUrl={setQuestionPdfUrl} onQuestionFile={setQuestionFile} onSaveControls={saveContestControls}\n          answerMode={adminAnswerMode} onAnswerMode={setAdminAnswerMode} announcementUrl={adminAnnouncementUrl} onAnnouncementUrl={setAdminAnnouncementUrl} onNewExam={startNewExam}",
+    "onSaveControls={saveContestControls}",
+    "onSaveControls={saveContestControls} answerMode={adminAnswerMode} onAnswerMode={setAdminAnswerMode} announcementUrl={adminAnnouncementUrl} onAnnouncementUrl={setAdminAnnouncementUrl} onNewExam={startNewExam}",
     "pass format controls to AdminPage",
 )
 
