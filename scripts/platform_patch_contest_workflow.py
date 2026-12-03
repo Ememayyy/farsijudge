@@ -124,13 +124,6 @@ once(
     "validate quiz options and submission limits",
 )
 
-# Reset fields when the designer starts a fresh draft.
-once(
-    "setAdminQuestions([{ answer: '', points: '1' }, { answer: '', points: '1' }, { answer: '', points: '1' }])",
-    "setAdminQuestions([{ answer: '', points: '1', options_text: '', submission_limit: '1' }, { answer: '', points: '1', options_text: '', submission_limit: '1' }, { answer: '', points: '1', options_text: '', submission_limit: '1' }])",
-    "reset question delivery fields",
-)
-
 # Extend AdminPage props with format fields and a clean new-contest action.
 admin_start = s.index("function AdminPage(")
 admin_end = s.index("\nfunction ", admin_start + 10)
@@ -417,7 +410,13 @@ exam_component = s[exam_start:exam_end]
 if "fj-exam-announcement-link" not in exam_component:
     exam_component = exam_component.replace(
         '<div className="exam-info-grid">',
-        '{exam.announcement_url && <a className="fj-exam-announcement-link" href={exam.announcement_url} target="_blank" rel="noreferrer">اطلاعیهٔ مسابقه <ExternalLink size={15}/></a>}\n    <div className="exam-info-grid">',
+        "{exam.announcement_url && <a className='fj-exam-announcement-link' href={exam.announcement_url} target='_blank' rel='noreferrer'>اطلاعیهٔ مسابقه <ExternalLink size={15}/></a>}\\n    <div className={'exam-info-grid' + (status === 'active' ? ' is-hidden' : '')}>",
+        1,
+    )
+else:
+    exam_component = exam_component.replace(
+        '<div className="exam-info-grid">',
+        "<div className={'exam-info-grid' + (status === 'active' ? ' is-hidden' : '')}>",
         1,
     )
 s = s[:exam_start] + exam_component + s[exam_end:]
@@ -425,7 +424,7 @@ s = s[:exam_start] + exam_component + s[exam_end:]
 css += r"""
 
 /* Code Axe contest management workspaces and submission stream */
-.fj-contest-format-box{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:15px;margin:12px 0 18px;border:1px solid var(--line);border-radius:13px;background:var(--panel-2)}
+.exam-info-grid.is-hidden{display:none!important}\n.fj-contest-format-box{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:15px;margin:12px 0 18px;border:1px solid var(--line);border-radius:13px;background:var(--panel-2)}
 .fj-admin-contest-overview,.fj-admin-live-workspace,.fj-admin-builder-workspace{display:grid;gap:16px}
 .fj-admin-contest-list{display:grid}
 .fj-admin-contest-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:15px 0;border-bottom:1px solid var(--line)}
