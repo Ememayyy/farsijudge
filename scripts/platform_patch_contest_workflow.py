@@ -87,18 +87,24 @@ once(
 # Persist contest-level format and question-level options/attempt limits after the existing secure save.
 once(
     "if (!failed) {\n      setAdminRegistrationMode('both')",
-    """if (!failed && examId) {
+    """let formatMigrationMissing = false
+    if (!failed && examId) {
       const { error: formatError } = await supabase.rpc('set_exam_answer_mode', {
         p_exam_id: examId,
         p_answer_mode: adminAnswerMode,
         p_announcement_url: adminAnnouncementUrl.trim() || null,
       })
       if (formatError) {
-        notify('آزمون ذخیره شد اما نوع مسابقه یا لینک اطلاعیه ذخیره نشد: ' + formatError.message, 'error')
-        failed = true
+        if (formatError.code === 'PGRST202') {
+          formatMigrationMissing = true
+          notify('آزمون ذخیره شد؛ برای فعال‌کردن نوع مسابقه و لینک اطلاعیه، ابتدا Migration 022 را در Supabase اجرا کنید.', 'success')
+        } else {
+          notify('ذخیره نوع مسابقه یا لینک اطلاعیه ناموفق بود: ' + formatError.message, 'error')
+          failed = true
+        }
       }
     }
-    if (!failed && examId) {
+    if (!failed && examId && !formatMigrationMissing) {
       const { error: questionSettingsError } = await supabase.rpc('set_exam_question_delivery_settings', {
         p_exam_id: examId,
         p_questions: adminQuestions.map((q, i) => ({
@@ -108,7 +114,7 @@ once(
         })),
       })
       if (questionSettingsError) {
-        notify('آزمون ذخیره شد اما تنظیمات ارسال سؤال‌ها ذخیره نشد: ' + questionSettingsError.message, 'error')
+        notify('ذخیره تنظیمات ارسال سؤال‌ها ناموفق بود: ' + questionSettingsError.message, 'error')
         failed = true
       }
     }
