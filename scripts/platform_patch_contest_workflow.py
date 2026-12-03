@@ -454,8 +454,8 @@ exam_component = exam_component.replace(
     1,
 )
 exam_component = exam_component.replace(
-    "{(exam.tags?.length || exam.announcement) && <div className=\\"contest-meta-panel\\">",
-    "{status !== 'active' && (exam.tags?.length || exam.announcement) && <div className=\\"contest-meta-panel\\">",
+    """{(exam.tags?.length || exam.announcement) && <div className="contest-meta-panel">""",
+    """{status !== 'active' && (exam.tags?.length || exam.announcement) && <div className="contest-meta-panel">""",
     1,
 )
 s = s[:exam_start] + exam_component + s[exam_end:]
