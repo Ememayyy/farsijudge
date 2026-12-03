@@ -33,11 +33,11 @@ add_type_field("AdminQuestion", "options_text?: string")
 add_type_field("AdminQuestion", "submission_limit?: string")
 
 # Carry contest delivery settings through the existing queries.
-once(
-    "end_at_override,allow_late_registration,registration_closes_at,results_release_at,announcement,tags,created_at",
-    "end_at_override,allow_late_registration,registration_closes_at,results_release_at,announcement,tags,answer_mode,announcement_url,created_at",
-    "load contest answer mode and announcement",
-)
+# The final route patch adds contest_number to both the primary and legacy query.
+query_anchor = "results_release_at,announcement,tags,contest_number,created_at"
+if query_anchor not in s:
+    raise SystemExit("Contest query with contest_number was not found.")
+s = s.replace(query_anchor, "results_release_at,announcement,tags,answer_mode,announcement_url,contest_number,created_at")
 once(
     "client.from('exam_questions').select('id,exam_id,question_number,points,title,statement')",
     "client.from('exam_questions').select('id,exam_id,question_number,points,title,statement,question_options,submission_limit')",
