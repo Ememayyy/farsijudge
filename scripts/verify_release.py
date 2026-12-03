@@ -493,6 +493,41 @@ if contest_builder_migration.is_file():
     ):
         check(required in sql, f"Migration 012 is missing contest-builder contract: {required}.")
 
+question_titles_migration = MIGRATIONS / "021_question_titles.sql"
+check(question_titles_migration.is_file(), "Migration 021 question titles is missing.")
+if question_titles_migration.is_file():
+    question_titles_sql = re.sub(r"\\s+", " ", question_titles_migration.read_text(encoding="utf-8")).lower()
+    for required in (
+        "add column if not exists title text not null default ''",
+        "update public.exam_questions",
+        "create_exam_with_question_statements",
+        "edit_exam_with_question_statements",
+        "designer_create_exam_with_question_statements",
+        "designer_edit_exam_with_question_statements",
+        "returns table(question_number integer, points numeric, title text, statement text)",
+    ):
+        check(required in question_titles_sql, f"Migration 021 is missing question-title contract: {required}.")
+
+question_title_patch = ROOT / "scripts" / "platform_patch_question_titles.py"
+check(question_title_patch.is_file(), "The question-title and participant workspace patch is missing.")
+if question_title_patch.is_file():
+    patch_sql = question_title_patch.read_text(encoding="utf-8")
+    for required in (
+        "fj-question-list-page",
+        "fj-question-detail-layout",
+        "fj-question-title-input",
+        "ExamQuestionWorkspace",
+        "title: (q.title || '').trim()",
+    ):
+        check(required in patch_sql, f"The question-title patch is missing required UI behavior: {required}.")
+
+built_assets = ROOT / "farsijudge" / "dist" / "assets"
+if built_assets.is_dir():
+    built_scripts = list(built_assets.glob("*.js"))
+    bundle = "\\n".join(asset.read_text(encoding="utf-8", errors="replace") for asset in built_scripts)
+    for required in ("fj-question-list-page", "fj-question-detail-layout", "fj-question-title-input"):
+        check(required in bundle, f"The built frontend is missing question-title UI: {required}.")
+
 migration_path = MIGRATIONS / "010_public_review_leaderboard_designers.sql"
 check(migration_path.is_file(), "Migration 010 is missing from the built source tree.")
 problem_engine_path = MIGRATIONS / "011_problem_engine_foundation.sql"
