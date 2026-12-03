@@ -426,6 +426,12 @@ once(
     "add explicit submit action and history",
 )
 
+once(
+    "useEffect(() => setSelectedQuestionNumber(null), [examId])",
+    "useEffect(() => { setSelectedQuestionNumber(null); setShowSubmissionsPage(false) }, [examId])",
+    "reset submission page when changing contests",
+)
+
 # Give the participant a dedicated full-page submission history view.
 workspace_page_patch = """  if (showSubmissionsPage && answerMode === 'submission') {
     return <section className="fj-question-area fj-submission-page">
