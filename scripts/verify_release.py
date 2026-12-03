@@ -496,7 +496,7 @@ if contest_builder_migration.is_file():
 question_titles_migration = MIGRATIONS / "021_question_titles.sql"
 check(question_titles_migration.is_file(), "Migration 021 question titles is missing.")
 if question_titles_migration.is_file():
-    question_titles_sql = re.sub(r"\\s+", " ", question_titles_migration.read_text(encoding="utf-8")).lower()
+    question_titles_sql = re.sub(r"\s+", " ", question_titles_migration.read_text(encoding="utf-8")).lower()
     for required in (
         "add column if not exists title text not null default ''",
         "update public.exam_questions",
@@ -524,7 +524,7 @@ if question_title_patch.is_file():
 built_assets = ROOT / "farsijudge" / "dist" / "assets"
 if built_assets.is_dir():
     built_scripts = list(built_assets.glob("*.js"))
-    bundle = "\\n".join(asset.read_text(encoding="utf-8", errors="replace") for asset in built_scripts)
+    bundle = "\n".join(asset.read_text(encoding="utf-8", errors="replace") for asset in built_scripts)
     for required in ("fj-question-list-page", "fj-question-detail-layout", "fj-question-title-input"):
         check(required in bundle, f"The built frontend is missing question-title UI: {required}.")
 
