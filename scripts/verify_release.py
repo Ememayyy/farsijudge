@@ -508,6 +508,25 @@ if question_titles_migration.is_file():
     ):
         check(required in question_titles_sql, f"Migration 021 is missing question-title contract: {required}.")
 
+contest_formats_migration = MIGRATIONS / "022_contest_formats_and_submissions.sql"
+check(contest_formats_migration.is_file(), "Migration 022 contest formats and submissions is missing.")
+if contest_formats_migration.is_file():
+    contest_formats_sql = re.sub(r"\\s+", " ", contest_formats_migration.read_text(encoding="utf-8")).lower()
+    for required in (
+        "add column if not exists answer_mode text not null default 'short_answer'",
+        "add column if not exists announcement_url text",
+        "add column if not exists question_options jsonb",
+        "add column if not exists submission_limit integer",
+        "create table if not exists public.exam_submissions",
+        "function public.submit_exam_numeric_answer",
+        "function public.get_my_exam_submissions",
+        "function public.get_exam_submissions_for_manager",
+        "case when s.verdict = 'accepted' then k.correct_answer else null end",
+        "function public.set_exam_answer_mode",
+        "function public.set_exam_question_delivery_settings",
+    ):
+        check(required in contest_formats_sql, f"Migration 022 is missing contest/submission contract: {required}.")
+
 question_title_patch = ROOT / "scripts" / "platform_patch_question_titles.py"
 check(question_title_patch.is_file(), "The question-title and participant workspace patch is missing.")
 if question_title_patch.is_file():
@@ -643,7 +662,7 @@ except ImportError:
     if os.environ.get("REQUIRE_PGLAST") == "1":
         errors.append("pglast is required for SQL syntax checks but is not installed.")
 else:
-    for number in range(2, 21):
+    for number in range(2, 23):
         matches = sorted(MIGRATIONS.glob(f"{number:03d}_*.sql"))
         check(len(matches) == 1, f"Expected exactly one migration numbered {number:03d}.")
         if matches:
