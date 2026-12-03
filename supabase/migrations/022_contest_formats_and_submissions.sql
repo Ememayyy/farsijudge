@@ -46,6 +46,9 @@ begin
 end;
 $$;
 
+create unique index if not exists exam_questions_exam_question_number_uidx
+  on public.exam_questions(exam_id, question_number);
+
 create table if not exists public.exam_submissions (
   submission_number bigint generated always as identity primary key,
   exam_id uuid not null references public.exams(id) on delete cascade,
