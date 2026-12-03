@@ -394,7 +394,7 @@ once(
 )
 once(
     "  const [selectedQuestionNumber, setSelectedQuestionNumber] = useState<number | null>(null)",
-    "  const [selectedQuestionNumber, setSelectedQuestionNumber] = useState<number | null>(null)\n  const [submitBusy, setSubmitBusy] = useState(false)\n  const [submitNotice, setSubmitNotice] = useState('')\n  const [submissionRefresh, setSubmissionRefresh] = useState(0)",
+    "  const [selectedQuestionNumber, setSelectedQuestionNumber] = useState<number | null>(null)\n  const [submitBusy, setSubmitBusy] = useState(false)\n  const [submitNotice, setSubmitNotice] = useState('')\n  const [submissionRefresh, setSubmissionRefresh] = useState(0)\n  const [showSubmissionsPage, setShowSubmissionsPage] = useState(false)",
     "workspace submission state",
 )
 once(
@@ -416,13 +416,52 @@ once(
             const row = Array.isArray(data) ? data[0] : data
             setSubmitNotice(row ? 'ارسال #' + row.submission_number + (row.verdict === 'accepted' ? ' · Accepted' : ' · Wrong Answer') : 'پاسخ ارسال شد.')
             setSubmissionRefresh((value) => value + 1)
+            setShowSubmissionsPage(true)
           }
           setSubmitBusy(false)
         }}>{submitBusy ? 'در حال ارسال...' : 'ارسال پاسخ'}<ArrowLeft size={16}/></button>
         {submitNotice && <small>{submitNotice}</small>}
       </div>}
-      {answerMode === 'submission' && <MySubmissionHistory examId={examId} refresh={submissionRefresh}/>}""",
+""",
     "add explicit submit action and history",
+)
+
+# Give the participant a dedicated full-page submission history view.
+workspace_page_patch = """  if (showSubmissionsPage && answerMode === 'submission') {
+    return <section className="fj-question-area fj-submission-page">
+      <header className="fj-question-area-header">
+        <div><span className="eyebrow">SUBMISSION HISTORY</span><h2>ارسال‌های من</h2><p>سوابق ارسال پاسخ‌های شما در این مسابقه، از جدیدترین به قدیمی‌ترین</p></div>
+        <button type="button" className="button soft" onClick={() => { setShowSubmissionsPage(false); setSelectedQuestionNumber(null) }}>بازگشت به سؤال‌ها</button>
+      </header>
+      <MySubmissionHistory examId={examId} refresh={submissionRefresh}/>
+    </section>
+  }"""
+question_guard = """  if (!questions.length) {
+    return <div className="empty-state"><div className="spinner" /><b>در حال دریافت فهرست سؤال‌ها...</b></div>
+  }
+
+  const questionButton"""
+question_guard_new = question_guard.replace(
+    "\n\n  const questionButton",
+    "\n\n" + workspace_page_patch + "\n\n  const questionButton",
+)
+once(question_guard, question_guard_new, "dedicated participant submissions page")
+
+once(
+    """        <div className="fj-question-progress"><b>{fa(answeredCount)} / {fa(questions.length)}</b><span>پاسخ ثبت‌شده</span></div>
+      </header>""",
+    """        <div className="fj-question-progress"><b>{fa(answeredCount)} / {fa(questions.length)}</b><span>پاسخ ثبت‌شده</span></div>
+        {answerMode === 'submission' && <button type="button" className="button soft" onClick={() => setShowSubmissionsPage(true)}>ارسال‌های من</button>}
+      </header>""",
+    "open submissions from question list",
+)
+once(
+    """        <span className="fj-question-points">{fa(activeQuestion.points)} امتیاز</span>
+      </div>""",
+    """        <span className="fj-question-points">{fa(activeQuestion.points)} امتیاز</span>
+        {answerMode === 'submission' && <button type="button" className="button soft small" onClick={() => setShowSubmissionsPage(true)}>ارسال‌های من</button>}
+      </div>""",
+    "open submissions from question detail",
 )
 
 # Add announcement link and answer mode into ExamPage.
@@ -486,7 +525,7 @@ css += r"""
 .fj-verdict.wrong,.fj-my-submissions-list .wrong{color:#d65e6b;background:rgba(214,94,107,.1)}
 .fj-submit-answer-box{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px}
 .fj-submit-answer-box small{color:var(--muted);font-size:10px}
-.fj-my-submissions{margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}
+.fj-submission-page .fj-my-submissions{margin:0;padding:16px 20px 20px;border-top:0}\n.fj-my-submissions{margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}
 .fj-my-submissions-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:12px}
 .fj-my-submissions-head span,.fj-my-submissions>small{color:var(--muted);font-size:10px}
 .fj-my-submissions-list{display:grid;gap:7px}
