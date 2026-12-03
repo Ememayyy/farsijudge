@@ -91,12 +91,19 @@ for asset_url in dict.fromkeys(assets):
 
 for route in ("home", "contests", "contests/1"):
     route_url = urljoin(base_url, route)
-    route_status, route_html, location = get(route_url)
-    route_source = route_html.decode("utf-8", errors="replace")
+    route_status, route_html, location = 0, b"", None
+    route_source = ""
+    for attempt in range(1, 6):
+        route_status, route_html, location = get(route_url)
+        route_source = route_html.decode("utf-8", errors="replace")
+        if route_status in (200, 404) and "code-axe-favicon.svg" in route_source and re.search(r"<script[^>]+src=", route_source, flags=re.IGNORECASE):
+            break
+        if attempt < 5:
+            time.sleep(3)
     if route_status not in (200, 404):
         suffix = f" (redirect Location: {location})" if location else ""
         raise SystemExit(f"Unexpected HTTP status {route_status} for SPA route {route_url}{suffix}")
     if "code-axe-favicon.svg" not in route_source or not re.search(r"<script[^>]+src=", route_source, flags=re.IGNORECASE):
-        raise SystemExit(f"GitHub Pages did not serve the FarsiJudge app shell for SPA route {route_url} (HTTP {route_status}).")
+        raise SystemExit(f"GitHub Pages did not serve the FarsiJudge app shell for SPA route {route_url} after 5 attempts (HTTP {route_status}).")
 
 print(f"PASS: GET {base_url} returned HTTP {status} with no Location redirect; custom domain, Code Axe favicon, Home routing, legacy-worker cleanup, {len(set(assets))} assets and SPA routes are healthy.")
