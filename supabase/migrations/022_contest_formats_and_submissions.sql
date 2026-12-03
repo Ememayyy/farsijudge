@@ -371,4 +371,43 @@ $$;
 revoke all on function public.set_exam_question_delivery_settings(uuid, jsonb) from public, anon;
 grant execute on function public.set_exam_question_delivery_settings(uuid, jsonb) to authenticated;
 
+-- Publish only the author-selected announcement URL to the public contest directory.
+drop function if exists public.get_public_contests();
+create function public.get_public_contests()
+returns table (
+  id uuid,
+  title text,
+  description text,
+  starts_at timestamptz,
+  duration_minutes integer,
+  is_published boolean,
+  end_at_override timestamptz,
+  tags text[],
+  contest_number bigint,
+  announcement_url text
+)
+language sql
+stable
+security definer
+set search_path = ''
+as $
+  select
+    e.id,
+    e.title,
+    e.description,
+    e.starts_at,
+    e.duration_minutes,
+    e.is_published,
+    e.end_at_override,
+    coalesce(e.tags, '{}'::text[]),
+    e.contest_number,
+    e.announcement_url
+  from public.exams e
+  where e.is_published is true
+    and e.is_virtual is false
+  order by e.starts_at desc, e.contest_number desc;
+$;
+revoke all on function public.get_public_contests() from public;
+grant execute on function public.get_public_contests() to anon, authenticated;
+
 commit;
