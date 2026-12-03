@@ -107,6 +107,23 @@ once(
     "save contest delivery settings",
 )
 
+# Validate quiz choices and numeric submission limits before any write.
+once(
+    "    setAdminBusy(true)\n    let examId = editingExamId",
+    """    if (adminAnswerMode === 'multiple_choice' && adminQuestions.some((q) => {
+      const options = (q.options_text || '').split('\\n').map((option) => option.trim()).filter(Boolean)
+      const correct = Number(q.answer)
+      return options.length < 2 || options.length > 10 || !Number.isInteger(correct) || correct < 1 || correct > options.length
+    })) return notify('برای هر سؤال تستی حداقل دو گزینه وارد کنید و پاسخ صحیح را شماره یکی از گزینه‌ها قرار دهید.', 'error')
+    if (adminAnswerMode === 'submission' && adminQuestions.some((q) => !Number.isInteger(Number(q.submission_limit || 1)) || Number(q.submission_limit || 1) < 1 || Number(q.submission_limit || 1) > 100)) {
+      return notify('حداکثر تعداد ارسال هر سؤال باید بین ۱ تا ۱۰۰ باشد.', 'error')
+    }
+
+    setAdminBusy(true)
+    let examId = editingExamId""",
+    "validate quiz options and submission limits",
+)
+
 # Reset fields when the designer starts a fresh draft.
 once(
     "setAdminQuestions([{ answer: '', points: '1' }, { answer: '', points: '1' }, { answer: '', points: '1' }])",
@@ -186,7 +203,7 @@ if "const [adminView, setAdminView]" not in admin:
         """{adminView === 'overview' && <section className="panel-card fj-admin-contest-overview">
       <div className="panel-title"><div><h2>آزمون‌های طراحی‌شده</h2><p>برای هر مسابقه، ویرایش یا ورود به پنل مدیریت زنده را انتخاب کنید.</p></div><span className="private-chip">{fa(exams.length)} مسابقه</span></div>
       <div className="fj-admin-contest-list">{exams.map((exam) => <article className="fj-admin-contest-row" key={exam.id}>
-        <div className="fj-admin-contest-copy"><b>{exam.title}</b><small>{dateText(exam.starts_at)} · {exam.is_published ? 'منتشرشده' : 'پیش‌نویس'}</small></div>
+        <div className="fj-admin-contest-copy">{exam.announcement_url ? <a href={exam.announcement_url} target="_blank" rel="noreferrer"><b>{exam.title}</b></a> : <b>{exam.title}</b>}<small>{dateText(exam.starts_at)} · {exam.is_published ? 'منتشرشده' : 'پیش‌نویس'}</small></div>
         <div className="fj-admin-contest-actions">
           <button className="button soft small" onClick={() => { setLiveExamId(exam.id); setAdminView('live') }}>مدیریت زنده</button>
           <button className="button soft small" onClick={() => { onEditExam(exam); setAdminView('builder') }}>ویرایش</button>
