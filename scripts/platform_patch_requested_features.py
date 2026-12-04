@@ -64,7 +64,7 @@ if "active.length > 0 && partition('در حال برگزاری'" not in director
     directory = replace_once(
         directory,
         active_partition,
-        "{active.length > 0 && " + active_partition + "}",
+        "{active.length > 0 && " + active_partition[1:-1] + "}",
         "hide empty active-contests section",
     )
 s = s[:dir_start] + directory + s[dir_end:]
