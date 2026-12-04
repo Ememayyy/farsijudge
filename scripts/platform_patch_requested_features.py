@@ -118,7 +118,7 @@ new_virtual_actions = """<div className="fj-virtual-row-actions">
              </div>"""
 if "fj-virtual-delete-action" not in s:
     s = replace_once(s, old_open_virtual, new_virtual_actions, "virtual delete action")
-if "virtualError && <p className=\"fj-virtual-error\"" not in s:
+if 'className="fj-virtual-session-list">{virtualError' not in s:
     s = replace_once(
         s,
         '<div className="fj-virtual-session-list">{virtualSessions.map((item) => {',
