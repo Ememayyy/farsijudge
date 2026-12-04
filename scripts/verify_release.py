@@ -550,6 +550,10 @@ if contest_workflow_patch.is_file():
     contest_workflow_source = contest_workflow_patch.read_text(encoding="utf-8")
     for required in (
         "fj-admin-contest-overview",
+    "fj-admin-publication-toggle",
+    "fj-virtual-delete-action",
+    "fj-new-post-badge",
+    "fj-cf-post-list",
         "fj-admin-live-workspace",
         "fj-contest-format-box",
         "fj-submission-page",
@@ -691,6 +695,19 @@ if virtual_migration.is_file():
     ):
         check(required in virtual_sql, f"Migration 020 is missing virtual-contest isolation contract: {required}.")
 
+delete_virtual_migration = MIGRATIONS / "023_virtual_contest_deletion.sql"
+check(delete_virtual_migration.is_file(), "Migration 023 virtual contest deletion is missing.")
+if delete_virtual_migration.is_file():
+    deletion_sql = re.sub(r"\\s+", " ", delete_virtual_migration.read_text(encoding="utf-8")).lower()
+    for required in (
+        "create or replace function public.delete_my_virtual_contest(",
+        "e.is_virtual is true",
+        "e.virtual_owner_id = v_uid",
+        "v.user_id = v_uid",
+        "grant execute on function public.delete_my_virtual_contest(uuid) to authenticated",
+    ):
+        check(required in deletion_sql, f"Migration 023 is missing owner-only deletion contract: {required}.")
+
 # Parse every SQL migration with PostgreSQL's grammar parser in CI.
 try:
     from pglast import parse_sql
@@ -698,7 +715,7 @@ except ImportError:
     if os.environ.get("REQUIRE_PGLAST") == "1":
         errors.append("pglast is required for SQL syntax checks but is not installed.")
 else:
-    for number in range(2, 23):
+    for number in range(2, 24):
         matches = sorted(MIGRATIONS.glob(f"{number:03d}_*.sql"))
         check(len(matches) == 1, f"Expected exactly one migration numbered {number:03d}.")
         if matches:
