@@ -550,10 +550,10 @@ if contest_workflow_patch.is_file():
     contest_workflow_source = contest_workflow_patch.read_text(encoding="utf-8")
     for required in (
         "fj-admin-contest-overview",
-    "fj-admin-publication-toggle",
-    "fj-virtual-delete-action",
-    "fj-new-post-badge",
-    "fj-cf-post-list",
+        "fj-admin-publication-toggle",
+        "fj-virtual-delete-action",
+        "fj-new-post-badge",
+        "fj-cf-post-list",
         "fj-admin-live-workspace",
         "fj-contest-format-box",
         "fj-submission-page",
