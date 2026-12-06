@@ -17,7 +17,7 @@ if not base_url.endswith("/"):
     base_url += "/"
 
 viewports = (360, 375, 390, 430, 768, 1024, 1440)
-routes = ("home", "contests", "posts", "login")
+routes = ("home", "contests", "problems", "posts", "login")
 render_results: list[dict[str, object]] = []
 page_errors: list[str] = []
 console_errors: list[str] = []
@@ -119,6 +119,23 @@ with sync_playwright() as p:
                             page.wait_for_timeout(250)
                             if page.locator(".fj-global-mobile-layer").count() != 0:
                                 failures.append(f"{width}px: mobile drawer did not close after navigation")
+                            if route == "home":
+                                menu_button.click()
+                                try:
+                                    drawer.wait_for(state="visible", timeout=3000)
+                                except PlaywrightTimeoutError:
+                                    failures.append(f"{width}px: mobile navigation drawer did not reopen")
+                                if drawer.is_visible():
+                                    problems_link = drawer.locator("button").filter(has_text="بانک مسائل").first
+                                    if problems_link.count() == 0:
+                                        failures.append(f"{width}px: problem-bank destination is missing from the mobile drawer")
+                                    else:
+                                        problems_link.click()
+                                        page.wait_for_timeout(250)
+                                        if page.locator(".fj-global-mobile-layer").count() != 0:
+                                            failures.append(f"{width}px: drawer did not close after opening the problem bank")
+                                        if "/problems" not in page.url:
+                                            failures.append(f"{width}px: problem-bank navigation did not update the route")
 
         page.close()
     offline_context = browser.new_context(
