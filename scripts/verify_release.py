@@ -184,6 +184,15 @@ for js_path in js_files:
 
 if APP.is_file():
     app = APP.read_text(encoding="utf-8")
+    for new_ui_contract in (
+        "function GlobalSearchBox(",
+        "function ProblemManualReviewPage(",
+        "function ContentReportButton(",
+        "function NotificationsPage(",
+        "function ModerationPage(",
+        "supabase.rpc('global_search'",
+    ):
+        check(new_ui_contract in app, f"New problem/community/search UI contract is missing: {new_ui_contract}")
     check(not has_legacy_purple_colors(app), "Legacy purple color values remain in the application markup.")
     full_redesign_css = (ROOT / "src" / "style.css").read_text(encoding="utf-8")
     vite_config = (ROOT / "vite.config.ts").read_text(encoding="utf-8")
@@ -849,6 +858,55 @@ if problem_practice_migration.is_file():
     ):
         check(required in problem_sql, f"Migration 027 is missing a problem-practice security contract: {required}.")
 
+problem_workflows_migration = MIGRATIONS / "028_problem_workflows.sql"
+check(problem_workflows_migration.is_file(), "Migration 028 problem taxonomy and manual review is missing.")
+if problem_workflows_migration.is_file():
+    workflow_sql = re.sub(r"\\s+", " ", problem_workflows_migration.read_text(encoding="utf-8")).lower()
+    for required in (
+        "create table if not exists public.problem_manual_grade_events",
+        "create table if not exists public.problem_bookmarks",
+        "create or replace function public.get_problem_review_queue(",
+        "create or replace function public.grade_problem_submission(",
+        "security definer",
+        "set search_path = ''",
+        "grant execute on function public.grade_problem_submission(uuid, numeric, text, boolean) to authenticated",
+    ):
+        check(required in workflow_sql, f"Migration 028 is missing a manual-review/bookmark contract: {required}.")
+
+social_moderation_migration = MIGRATIONS / "029_social_notifications_moderation.sql"
+check(social_moderation_migration.is_file(), "Migration 029 community notifications and moderation is missing.")
+if social_moderation_migration.is_file():
+    social_sql = re.sub(r"\\s+", " ", social_moderation_migration.read_text(encoding="utf-8")).lower()
+    for required in (
+        "create table if not exists public.profile_follows (",
+        "create or replace function public.get_profile_follow_stats(p_username text)",
+        "create table if not exists public.user_notifications (",
+        "create or replace function public.toggle_profile_follow(p_username text, p_following boolean)",
+        "create table if not exists public.content_reports (",
+        "create or replace function public.submit_content_report(",
+        "create or replace function public.admin_get_content_reports(",
+        "create or replace function public.admin_apply_moderation_action(",
+        "create table if not exists public.moderation_action_events (",
+        "grant execute on function public.admin_apply_moderation_action(uuid, text, text) to authenticated",
+    ):
+        check(required in social_sql, f"Migration 029 is missing a community safety contract: {required}.")
+
+global_search_migration = MIGRATIONS / "030_global_search.sql"
+check(global_search_migration.is_file(), "Migration 030 privacy-safe global search is missing.")
+if global_search_migration.is_file():
+    search_sql = re.sub(r"\\s+", " ", global_search_migration.read_text(encoding="utf-8")).lower()
+    for required in (
+        "create or replace function public.global_search(p_query text, p_limit integer default 12)",
+        "security definer",
+        "set search_path = ''",
+        "revoke all on function public.global_search(text, integer) from public",
+        "grant execute on function public.global_search(text, integer) to anon, authenticated",
+        "p.profile_visibility is true",
+        "p.status = 'published' and p.visibility = 'public'",
+        "p.is_published is true",
+    ):
+        check(required in search_sql, f"Migration 030 is missing a public-only search contract: {required}.")
+
 delete_virtual_migration = MIGRATIONS / "023_virtual_contest_deletion.sql"
 check(delete_virtual_migration.is_file(), "Migration 023 virtual contest deletion is missing.")
 if delete_virtual_migration.is_file():
@@ -869,7 +927,7 @@ except ImportError:
     if os.environ.get("REQUIRE_PGLAST") == "1":
         errors.append("pglast is required for SQL syntax checks but is not installed.")
 else:
-    for number in range(2, 28):
+    for number in range(2, 31):
         matches = sorted(MIGRATIONS.glob(f"{number:03d}_*.sql"))
         check(len(matches) == 1, f"Expected exactly one migration numbered {number:03d}.")
         if matches:
