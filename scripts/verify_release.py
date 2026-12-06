@@ -114,6 +114,8 @@ if index_path.is_file():
     check("farsijudge-logo.webp" not in html, "index.html still refers to the missing farsijudge-logo.webp.")
     check("code-axe-favicon.svg" in html, "index.html does not use the versioned Code Axe favicon.")
     check("Code Axe | رقابت، تمرین، پیشرفت" in html, "index.html title is not branded as Code Axe.")
+    check("viewport-fit=cover" in html, "The page viewport must support modern mobile safe areas.")
+    check('id="code-axe-theme-bootstrap"' in html, "The initial theme must be applied before the first render.")
     check("code-axe-legacy-worker-cleanup" in html, "The one-time legacy service-worker cleanup is missing.")
     check((DIST / "code-axe-favicon.svg").is_file(), "The versioned Code Axe favicon SVG is missing.")
     check("code-axe-root-home-redirect" in html, "The site root does not redirect to the Home page.")
@@ -181,6 +183,10 @@ if APP.is_file():
     app = APP.read_text(encoding="utf-8")
     check(not has_legacy_purple_colors(app), "Legacy purple color values remain in the application markup.")
     full_redesign_css = (ROOT / "src" / "style.css").read_text(encoding="utf-8")
+    check("prefers-color-scheme: light" in app and "farsijudge-theme" in app, "First-visit theme selection must respect the operating-system preference and retain explicit user choices.")
+    check("fj-skip-link" in app and 'id="main-content"' in app and "tabIndex={-1}" in app, "The main app must provide keyboard skip navigation.")
+    check('aria-controls="app-navigation-drawer"' in app and 'id="app-navigation-drawer"' in app and 'aria-label="بخش‌های سامانه"' in app, "Mobile navigation must expose a named, controlled navigation landmark.")
+    check("CODE AXE MOBILE ACCESSIBILITY & SAFE AREA PASS" in full_redesign_css and "env(safe-area-inset-top" in full_redesign_css and "env(safe-area-inset-bottom" in full_redesign_css, "The final safe-area and mobile accessibility styles are missing.")
     for home_contract in (".fj-cf-active-panel", ".fj-cf-top-contributors", ".fj-cf-contributor-row", ".fj-cf-live-dot"):
         check(home_contract in full_redesign_css, f"Codeforces-style sidebar panel is missing: {home_contract}.")
     check("function PinnedBlogPostCard(" in app and "sanitizeBlogHtml(post.content_html)" in app
@@ -807,6 +813,19 @@ else:
                 parse_sql(matches[0].read_text(encoding="utf-8"))
             except Exception as exc:
                 errors.append(f"PostgreSQL syntax parse failed for {matches[0].name}: {exc}")
+
+browser_smoke_path = Path("scripts/browser_smoke.py")
+check(browser_smoke_path.is_file(), "Responsive Chromium browser test is missing.")
+if browser_smoke_path.is_file():
+    browser_smoke = browser_smoke_path.read_text(encoding="utf-8")
+    for browser_contract in (
+        "viewports = (360, 375, 390, 430, 768, 1024, 1440)",
+        'routes = ("home", "contests", "posts", "login")',
+        "horizontal page overflow",
+        ".fj-global-mobile-drawer",
+        "mobile navigation button",
+    ):
+        check(browser_contract in browser_smoke, f"Responsive browser coverage is missing: {browser_contract}.")
 
 if errors:
     print(f"FAILED: {len(errors)} issue(s) across {checks} checks")
