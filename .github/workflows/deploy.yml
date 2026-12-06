@@ -136,7 +136,7 @@ jobs:
           (cd farsijudge && python3 scripts/platform_patch_requested_features.py)
           base64 -d farsijudge/scripts/platform_patch_community_blog.patch.gz.b64 | gzip -dc | (cd farsijudge && patch -p1)
           base64 -d farsijudge/scripts/platform_patch_home_layout_v2.patch.gz.b64 | gzip -dc | (cd farsijudge && patch -p1)
-          cat farsijudge/scripts/platform_patch_025_profile_ui_1.xz.b64 farsijudge/scripts/platform_patch_025_profile_ui_2a.xz.b64 farsijudge/scripts/platform_patch_025_profile_ui_2b.xz.b64 farsijudge/scripts/platform_patch_025_profile_ui_3.xz.b64 farsijudge/scripts/platform_patch_025_profile_ui_4.xz.b64 | base64 -d | xz -dc | (cd farsijudge && patch -p1)
+          cat farsijudge/scripts/platform_patch_025_profile_ui_1.xz.b64 farsijudge/scripts/platform_patch_025_profile_ui_2a.xz.b64 farsijudge/scripts/platform_patch_025_profile_ui_2b.xz.b64 farsijudge/scripts/platform_patch_025_profile_ui_3.xz.b64 farsijudge/scripts/platform_patch_025_profile_ui_4.xz.b64 | base64 -d | xz -dc | (cd farsijudge && patch -p2)
           python3 scripts/generate_code_axe_icons.py
 
       - name: Install dependencies
