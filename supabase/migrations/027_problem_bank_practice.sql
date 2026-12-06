@@ -83,11 +83,13 @@ begin
     end if;
 
     if v_problem.answer_type = 'single_choice' then
-      if case
-        when coalesce(p_expected_answer #>> '{}', '') ~ '^[1-9][0-9]*$'
-          then (p_expected_answer #>> '{}')::integer > pg_catalog.jsonb_array_length(v_problem.options)
-        else true
-      end then
+      if coalesce(p_expected_answer #>> '{}', '') !~ '^[1-9][0-9]*$' then
+        raise exception 'شناسه گزینه صحیح برای سؤال تک‌گزینه‌ای معتبر نیست.';
+      end if;
+      if pg_catalog.length(p_expected_answer #>> '{}') > 2 then
+        raise exception 'شناسه گزینه صحیح برای سؤال تک‌گزینه‌ای معتبر نیست.';
+      end if;
+      if (p_expected_answer #>> '{}')::integer > pg_catalog.jsonb_array_length(v_problem.options) then
         raise exception 'شناسه گزینه صحیح برای سؤال تک‌گزینه‌ای معتبر نیست.';
       end if;
     elsif v_problem.answer_type = 'multiple_choice' then
@@ -96,7 +98,7 @@ begin
            select 1
            from pg_catalog.jsonb_array_elements_text(p_expected_answer) as selected(value)
            where case
-             when selected.value ~ '^[1-9][0-9]*$'
+             when selected.value ~ '^[1-9][0-9]*$' and pg_catalog.length(selected.value) <= 2
                then selected.value::integer > pg_catalog.jsonb_array_length(v_problem.options)
              else true
            end
@@ -248,7 +250,7 @@ begin
       select 1
       from pg_catalog.jsonb_array_elements_text(p_answer_data) as selected(value)
       where case
-        when selected.value ~ '^[1-9][0-9]*$'
+        when selected.value ~ '^[1-9][0-9]*$' and pg_catalog.length(selected.value) <= 2
           then selected.value::integer > pg_catalog.jsonb_array_length(v_problem.options)
         else true
       end
@@ -256,11 +258,13 @@ begin
       raise exception 'شناسه گزینه انتخاب‌شده معتبر نیست.';
     end if;
   elsif v_problem.answer_type = 'single_choice' then
-    if case
-      when v_answer_text ~ '^[1-9][0-9]*$'
-        then v_answer_text::integer > pg_catalog.jsonb_array_length(v_problem.options)
-      else true
-    end then
+    if v_answer_text !~ '^[1-9][0-9]*$' then
+      raise exception 'شناسه گزینه انتخاب‌شده معتبر نیست.';
+    end if;
+    if pg_catalog.length(v_answer_text) > 2 then
+      raise exception 'شناسه گزینه انتخاب‌شده معتبر نیست.';
+    end if;
+    if v_answer_text::integer > pg_catalog.jsonb_array_length(v_problem.options) then
       raise exception 'شناسه گزینه انتخاب‌شده معتبر نیست.';
     end if;
   end if;
