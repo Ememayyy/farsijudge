@@ -787,7 +787,7 @@ if virtual_migration.is_file():
 team_limit_migration = MIGRATIONS / "026_three_person_teams.sql"
 check(team_limit_migration.is_file(), "Migration 026 three-person team enforcement is missing.")
 if team_limit_migration.is_file():
-    team_sql = re.sub(r"\\s+", " ", team_limit_migration.read_text(encoding="utf-8")).lower()
+    team_sql = re.sub(r"\s+", " ", team_limit_migration.read_text(encoding="utf-8")).lower()
     for required in (
         "add column if not exists legacy_capacity_exception boolean not null default false",
         "where status = 'pending' and legacy_capacity_exception is false",
