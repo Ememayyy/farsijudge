@@ -146,6 +146,20 @@ jobs:
           base64 -d farsijudge/scripts/platform_patch_profile_home_update.patch.gz.b64 | gzip -dc | (cd farsijudge && patch -p2)
           base64 -d farsijudge/scripts/platform_patch_profile_home_contributors.patch.gz.b64 | gzip -dc | (cd farsijudge && patch -p2)
           python3 scripts/generate_code_axe_icons.py
+      - name: Capture patched application source for problem-engine implementation
+        uses: actions/upload-artifact@v4
+        with:
+          name: code-axe-problem-engine-source
+          path: |
+            farsijudge/src/
+            farsijudge/package.json
+            farsijudge/tsconfig*.json
+            farsijudge/vite.config.ts
+            farsijudge/index.html
+            farsijudge/public/
+            farsijudge/supabase/migrations/
+          if-no-files-found: error
+          retention-days: 1
 
       # Profile release: validate compressed patch, PostgreSQL migration and browser render.
       - name: Install dependencies
