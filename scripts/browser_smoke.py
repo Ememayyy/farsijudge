@@ -24,6 +24,7 @@ console_errors: list[str] = []
 failed_requests: list[str] = []
 bad_responses: list[str] = []
 failures: list[str] = []
+offline_result: dict[str, object] = {}
 
 with sync_playwright() as p:
     browser = p.chromium.launch(headless=True)
@@ -120,6 +121,67 @@ with sync_playwright() as p:
                                 failures.append(f"{width}px: mobile drawer did not close after navigation")
 
         page.close()
+    offline_context = browser.new_context(
+        viewport={"width": 390, "height": 844},
+        device_scale_factor=1,
+        is_mobile=True,
+        has_touch=True,
+        service_workers="allow",
+    )
+    offline_page = offline_context.new_page()
+    offline_page.on("pageerror", lambda exc: page_errors.append("offline PWA: " + str(exc)))
+    try:
+        initial = offline_page.goto(base_url, wait_until="domcontentloaded", timeout=60000)
+        if not initial or initial.status != 200:
+            failures.append("PWA offline check: the initial online shell did not load with HTTP 200.")
+        offline_page.wait_for_function(
+            "() => { const root = document.querySelector('#root') || document.querySelector('#app'); return !!root && root.childElementCount > 0; }",
+            timeout=20000,
+        )
+        offline_page.evaluate("() => navigator.serviceWorker.ready.then(() => true)")
+        offline_page.wait_for_function("() => !!navigator.serviceWorker?.controller", timeout=30000)
+        offline_result = offline_page.evaluate("""async () => {
+          const registrations = await navigator.serviceWorker.getRegistrations();
+          const names = await caches.keys();
+          const cache = await caches.open('code-axe-shell-v2');
+          const urls = (await cache.keys()).map(request => new URL(request.url).pathname);
+          return {
+            controlled: !!navigator.serviceWorker.controller,
+            activeRegistration: registrations.some(registration => !!registration.active),
+            appShellCached: urls.includes(new URL('./', location.href).pathname),
+            javascriptCached: urls.some(path => path.endsWith('.js')),
+            stylesheetCached: urls.some(path => path.endsWith('.css')),
+            cachedAssetCount: urls.length,
+            cacheNames: names
+          };
+        }""")
+        if not offline_result.get("controlled") or not offline_result.get("activeRegistration"):
+            failures.append("PWA offline check: the page is not controlled by an active Code Axe service worker.")
+        for field in ("appShellCached", "javascriptCached", "stylesheetCached"):
+            if not offline_result.get(field):
+                failures.append(f"PWA offline check: required app-shell cache item is missing ({field}).")
+
+        offline_context.set_offline(True)
+        try:
+            offline_response = offline_page.goto(urljoin(base_url, "contests"), wait_until="domcontentloaded", timeout=20000)
+            offline_page.wait_for_function(
+                "() => { const root = document.querySelector('#root') || document.querySelector('#app'); return !!root && root.childElementCount > 0 && (root.innerText || '').trim().length > 0; }",
+                timeout=15000,
+            )
+            offline_result["offline_navigation_status"] = offline_response.status if offline_response else None
+            offline_result["offline_rendered_text_length"] = offline_page.locator("#root, #app").first.inner_text().strip().__len__()
+            if offline_response and offline_response.status != 200:
+                failures.append(f"PWA offline check: cached navigation returned HTTP {offline_response.status}.")
+            if int(offline_result.get("offline_rendered_text_length", 0)) < 20:
+                failures.append("PWA offline check: the app shell did not render after network disconnection.")
+        except Exception as exc:
+            failures.append(f"PWA offline check: cached navigation failed while offline: {exc}")
+    except Exception as exc:
+        failures.append(f"PWA offline check could not complete: {exc}")
+    finally:
+        offline_context.close()
+
+    browser.close()
     browser.close()
 
 print("RESPONSIVE_BROWSER_DIAGNOSTICS:")
@@ -133,6 +195,7 @@ print(json.dumps({
     "failed_requests": failed_requests[:40],
     "bad_responses": bad_responses[:40],
     "failures": failures,
+    "offline_pwa": offline_result,
 }, ensure_ascii=False, indent=2))
 
 if page_errors:
@@ -140,4 +203,4 @@ if page_errors:
 if failures:
     raise SystemExit("Browser render and responsive checks failed; inspect RESPONSIVE_BROWSER_DIAGNOSTICS.")
 
-print(f"PASS: Chromium rendered {len(render_results)} route/viewport combinations and exercised mobile navigation without horizontal page overflow.")
+print(f"PASS: Chromium rendered {len(render_results)} route/viewport combinations, exercised mobile navigation and reopened the cached app shell while offline.")
