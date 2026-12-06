@@ -78,6 +78,22 @@ create policy blog_post_tags_delete_owner_or_admin on public.blog_post_tags
     )
   );
 
+-- Owners and administrators can also read tags attached to their own drafts.
+drop policy if exists blog_post_tags_read_authenticated on public.blog_post_tags;
+create policy blog_post_tags_read_authenticated on public.blog_post_tags
+  for select to authenticated
+  using (
+    exists (
+      select 1 from public.blog_posts p
+      where p.id = post_id
+        and (
+          p.is_published
+          or p.created_by = (select auth.uid())
+          or (select public.is_admin())
+        )
+    )
+  );
+
 -- Safe tag creation: do not expose global tag updates to ordinary users.
 create or replace function public.ensure_blog_tag(p_name text, p_slug text)
 returns uuid
