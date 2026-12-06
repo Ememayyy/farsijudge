@@ -867,6 +867,7 @@ if problem_workflows_migration.is_file():
         "create table if not exists public.problem_bookmarks",
         "create or replace function public.get_problem_review_queue(",
         "create or replace function public.grade_problem_submission(",
+        "v_problem.created_by is distinct from v_uid",
         "security definer",
         "set search_path = ''",
         "grant execute on function public.grade_problem_submission(uuid, numeric, text, boolean) to authenticated",
