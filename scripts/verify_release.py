@@ -103,6 +103,9 @@ manifest_path = DIST / "manifest.webmanifest"
 check(index_path.is_file(), "Built index.html is missing.")
 check(manifest_path.is_file(), "Built manifest.webmanifest is missing.")
 check((DIST / "sw.js").is_file(), "Service worker sw.js is missing.")
+if (DIST / "sw.js").is_file():
+    sw_result = subprocess.run(["node", "--check", str(DIST / "sw.js")], capture_output=True, text=True, check=False)
+    check(sw_result.returncode == 0, f"Service worker JavaScript syntax check failed: {sw_result.stderr.strip()}")
 check((DIST / "404.html").is_file(), "GitHub Pages SPA fallback 404.html is missing.")
 
 if index_path.is_file():
@@ -184,6 +187,9 @@ if APP.is_file():
     check(not has_legacy_purple_colors(app), "Legacy purple color values remain in the application markup.")
     full_redesign_css = (ROOT / "src" / "style.css").read_text(encoding="utf-8")
     vite_config = (ROOT / "vite.config.ts").read_text(encoding="utf-8")
+    service_worker = (ROOT / "public" / "sw.js").read_text(encoding="utf-8")
+    for worker_contract in ("code-axe-shell-v2", "cacheAppShell", "CORE_ASSETS", "request.mode", "request.destination", "cache.match(SHELL_URL)"):
+        check(worker_contract in service_worker, f"Offline PWA cache contract is missing: {worker_contract}.")
     for chunk_contract in ("vendor-react", "vendor-supabase", "vendor-icons", "manualChunks"):
         check(chunk_contract in vite_config, f"Production dependency chunking is missing: {chunk_contract}.")
     check("prefers-color-scheme: light" in app and "farsijudge-theme" in app, "First-visit theme selection must respect the operating-system preference and retain explicit user choices.")
