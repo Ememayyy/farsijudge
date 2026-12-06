@@ -205,13 +205,12 @@ if APP.is_file():
     check("CODE AXE — final palette pass" in full_redesign_css, "The final teal/blue/gold palette override is missing.")
     check(".contest-tag--geometry" in full_redesign_css and "#3478c8" in full_redesign_css, "Geometry topic color was not moved off purple.")
     check(".contest-tag--mathematics" in full_redesign_css and "#168a87" in full_redesign_css, "Mathematics topic color was not moved to the Code Axe palette.")
-    check("team.role === 'captain' && members.length + pendingInvitationCount < 4" in app,
-          "Team invitation UI must count pending invitations toward its four-person capacity.")
-    check("از ۴ عضو" in app or "از 4 عضو" in app, "Team capacity label does not advertise four people.")
-    check(not re.search(r"team\.role\s*===\s*['\"]captain['\"]\s*&&\s*members\.length\s*<\s*3", app),
-          "A stale three-person team limit remains in the UI.")
-    check("team.role === 'captain' && members.length < 4" not in app,
-          "Team invitation UI still ignores pending invitations.")
+    check("team.role === 'captain' && members.length + pendingInvitationCount < 3" in app,
+          "New team invitations must enforce a three-person total capacity, including the captain.")
+    check("از ۳ عضو" in app and "ترکیب قبلی" in app, "The team UI must explain the three-person limit and preserve grandfathered teams.")
+    check("members.length > 3" in app, "Legacy four-person teams must remain visibly identifiable instead of being silently truncated.")
+    check("team.role === 'captain' && members.length + pendingInvitationCount < 4" not in app,
+          "The old four-person invitation limit remains in the UI.")
     check("onSetRole(p.id, 'designer')" in app, "Administrator UI is missing the control to assign designer role.")
     check("طراح مسابقه" in app, "Designer role label is missing from the administrator UI.")
     check("setPage((current) => current === 'auth' ? 'home' : current)" in app,
@@ -785,6 +784,23 @@ if virtual_migration.is_file():
     ):
         check(required in virtual_sql, f"Migration 020 is missing virtual-contest isolation contract: {required}.")
 
+team_limit_migration = MIGRATIONS / "026_three_person_teams.sql"
+check(team_limit_migration.is_file(), "Migration 026 three-person team enforcement is missing.")
+if team_limit_migration.is_file():
+    team_sql = re.sub(r"\\s+", " ", team_limit_migration.read_text(encoding="utf-8")).lower()
+    for required in (
+        "add column if not exists legacy_capacity_exception boolean not null default false",
+        "where status = 'pending' and legacy_capacity_exception is false",
+        "if v_count >= 3 then",
+        "if v_member_count >= 3 and not coalesce(v_legacy_capacity_exception, false) then",
+        "if v_member_count + v_pending_count >= 3 then",
+        "if v_members + v_pending >= 3 then",
+        "create trigger team_member_limit",
+        "execute function public.enforce_team_member_limit()",
+        "legacy_capacity_exception",
+    ):
+        check(required in team_sql, f"Migration 026 is missing three-person team safety contract: {required}.")
+
 delete_virtual_migration = MIGRATIONS / "023_virtual_contest_deletion.sql"
 check(delete_virtual_migration.is_file(), "Migration 023 virtual contest deletion is missing.")
 if delete_virtual_migration.is_file():
@@ -805,7 +821,7 @@ except ImportError:
     if os.environ.get("REQUIRE_PGLAST") == "1":
         errors.append("pglast is required for SQL syntax checks but is not installed.")
 else:
-    for number in range(2, 26):
+    for number in range(2, 27):
         matches = sorted(MIGRATIONS.glob(f"{number:03d}_*.sql"))
         check(len(matches) == 1, f"Expected exactly one migration numbered {number:03d}.")
         if matches:
