@@ -3,7 +3,7 @@
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-APP, CSS, INDEX = ROOT / "src/App.tsx", ROOT / "src/style.css", ROOT / "index.html"
+APP, CSS, INDEX, VITE = ROOT / "src/App.tsx", ROOT / "src/style.css", ROOT / "index.html", ROOT / "vite.config.ts"
 
 
 def patch(source: str, old: str, new: str, label: str) -> str:
@@ -14,7 +14,7 @@ def patch(source: str, old: str, new: str, label: str) -> str:
 
 
 def main() -> None:
-    for path in (APP, CSS, INDEX):
+    for path in (APP, CSS, INDEX, VITE):
         if not path.is_file():
             raise SystemExit(f"Required generated source file is missing: {path}")
 
@@ -163,7 +163,23 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
         index = patch(index, '    <meta name="application-name"', bootstrap + '    <meta name="application-name"',
                       "early theme bootstrap insertion")
     INDEX.write_text(index, encoding="utf-8")
-    print("PASS: system theme, resilient preferences, mobile safe-area layout, skip navigation and accessible controls applied.")
+    vite = VITE.read_text(encoding="utf-8")
+    vite = patch(vite, """  base: process.env.VITE_BASE_PATH || '/',
+})""", """  base: process.env.VITE_BASE_PATH || '/',
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('/node_modules/react/') || id.includes('/node_modules/react-dom/') || id.includes('/node_modules/scheduler/')) return 'vendor-react'
+          if (id.includes('/node_modules/@supabase/')) return 'vendor-supabase'
+          if (id.includes('/node_modules/lucide-react/')) return 'vendor-icons'
+        },
+      },
+    },
+  },
+})""", "cacheable dependency chunks")
+    VITE.write_text(vite, encoding="utf-8")
+    print("PASS: system theme, resilient preferences, mobile safe-area layout, skip navigation, accessibility and cacheable vendor chunks applied.")
 
 
 if __name__ == "__main__":
