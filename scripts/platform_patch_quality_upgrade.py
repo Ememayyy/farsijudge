@@ -162,6 +162,17 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
     if 'id="code-axe-theme-bootstrap"' not in index:
         index = patch(index, '    <meta name="application-name"', bootstrap + '    <meta name="application-name"',
                       "early theme bootstrap insertion")
+    registration = """<script id="code-axe-service-worker-registration">
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('%BASE_URL%sw.js', { scope: '%BASE_URL%' })
+      .catch(() => { /* Keep the application usable when offline storage is unavailable. */ });
+  }, { once: true });
+}
+</script>
+"""
+    if 'id="code-axe-service-worker-registration"' not in index:
+        index = patch(index, "</body>", registration + "</body>", "versioned app-shell service worker registration")
     INDEX.write_text(index, encoding="utf-8")
     vite = VITE.read_text(encoding="utf-8")
     vite = patch(vite, """  base: process.env.VITE_BASE_PATH || '/',

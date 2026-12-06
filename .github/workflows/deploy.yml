@@ -197,17 +197,6 @@ jobs:
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
           VITE_TURNSTILE_SITE_KEY: ${{ vars.VITE_TURNSTILE_SITE_KEY }}
 
-      - name: Diagnose generated service worker
-        shell: bash
-        run: |
-          echo "=== SOURCE SERVICE WORKER REFERENCES ==="
-          grep -RniE 'serviceWorker|service-worker|sw\.js|farsi-judge-shell|code-axe-shell' farsijudge/src farsijudge/index.html farsijudge/public || true
-          echo "=== SOURCE WORKER ASSETS ==="
-          find farsijudge/public -maxdepth 2 -type f | sort | grep -Ei 'worker|sw\.|manifest' || true
-          echo "=== GENERATED PUBLIC WORKER HEADER ==="
-          sed -n '1,12p' farsijudge/public/sw.js || true
-          echo "=== BUILT WORKER ASSETS ==="
-          find farsijudge/dist -maxdepth 3 -type f | sort | grep -Ei 'worker|sw\.|manifest|\.js$|\.css
       - name: Apply Code Axe app icons
         run: python3 scripts/generate_code_axe_icons.py --post-build
 
