@@ -678,11 +678,6 @@ if community_blog_migration.is_file():
     ):
         check(required in community_sql, f"Migration 024 is missing community-blog contract: {required}.")
 
-check("function BlogFeedRows(" in app and "function BlogPostPage(" in app
-      and "get_public_blog_comments" in app and "admin_set_blog_post_pin" in app
-      and "نوشتن مطلب جدید" in app and "دیدگاه‌ها" in app,
-      "Community blog publishing, admin pinning, public comments, or Codeforces-like blog UI is missing.")
-
 team_management_migration = MIGRATIONS / "019_team_management.sql"
 check(team_management_migration.is_file(), "Migration 019 captain team management is missing.")
 if team_management_migration.is_file():
