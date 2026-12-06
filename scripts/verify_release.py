@@ -654,6 +654,35 @@ if blog_votes_migration.is_file():
     ):
         check(required in vote_sql, f"Migration 018 is missing voting contract: {required}.")
 
+community_blog_migration = MIGRATIONS / "024_community_blog_comments_and_pinning.sql"
+check(community_blog_migration.is_file(), "Migration 024 community blog features is missing.")
+if community_blog_migration.is_file():
+    community_sql = re.sub(r"\\s+", " ", community_blog_migration.read_text(encoding="utf-8")).lower()
+    for required in (
+        "create policy blog_posts_insert_owner",
+        "create policy blog_posts_update_owner_or_admin",
+        "create policy blog_posts_delete_owner_or_admin",
+        "create or replace function public.ensure_blog_tag",
+        "add column if not exists is_pinned boolean not null default false",
+        "create trigger blog_posts_guard_pin_changes",
+        "create or replace function public.admin_set_blog_post_pin",
+        "create table if not exists public.blog_comments",
+        "create policy blog_comments_read_published",
+        "create policy blog_comments_insert_authenticated",
+        "create or replace function public.get_public_blog_comments",
+        "create function public.get_public_blog_posts()",
+        "comments_count integer",
+        "author_username text",
+        "grant execute on function public.get_public_blog_comments(uuid) to anon, authenticated",
+        "grant execute on function public.get_public_blog_posts() to anon, authenticated",
+    ):
+        check(required in community_sql, f"Migration 024 is missing community-blog contract: {required}.")
+
+check("function BlogFeedRows(" in app and "function BlogPostPage(" in app
+      and "get_public_blog_comments" in app and "admin_set_blog_post_pin" in app
+      and "نوشتن مطلب جدید" in app and "دیدگاه‌ها" in app,
+      "Community blog publishing, admin pinning, public comments, or Codeforces-like blog UI is missing.")
+
 team_management_migration = MIGRATIONS / "019_team_management.sql"
 check(team_management_migration.is_file(), "Migration 019 captain team management is missing.")
 if team_management_migration.is_file():
