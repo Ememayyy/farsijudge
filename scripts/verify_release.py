@@ -280,8 +280,10 @@ if APP.is_file():
           "Secure user administration controls are missing.")
     check("document.title = 'Code Axe - ' + section" in app,
           "The browser title must show the current Code Axe section.")
-    check("function HomeIntroduction(" in app and "fj-home-introduction" in app and "FARSI JUDGE JOURNAL" not in app,
-          "The redesigned home page must include a Persian introduction.")
+    check("function HomeIntroduction(" in app and "function HomeLandingPage(" in app
+          and "fj-cf-attention" in app and "fj-cf-home-columns" in app
+          and "fj-cf-find-user-form" in app and "fj-cf-recent-contest-list" in app,
+          "The public homepage must use the compact Codeforces-style attention, feed, search and sidebar layout.")
     contest_directory = app.split("function PublicContestDirectory(", 1)[1].split("\nfunction WelcomePage(", 1)[0] if "function PublicContestDirectory(" in app else ""
     check("در حال برگزاری" in contest_directory and "مسابقه‌های آینده" in contest_directory and "مسابقه‌های برگزارشده" in contest_directory and "oj-filter-tabs" not in contest_directory,
           "Contest list must use three fixed schedule partitions instead of filter tabs.")
@@ -315,6 +317,8 @@ if APP.is_file():
           "Colored contest tag rendering is missing.")
     check("oj-public-contest-row" in app and ".oj-public-contest-row" in (ROOT / "src" / "style.css").read_text(encoding="utf-8"), "Contest directory rows are missing their new layout styling.")
     full_redesign_css = (ROOT / "src" / "style.css").read_text(encoding="utf-8")
+    for home_contract in (".fj-cf-attention", ".fj-cf-home-columns", ".fj-cf-find-user", ".fj-cf-recent-contest-list", ".fj-cf-home .fj-global-header", "@media (max-width:760px)"):
+        check(home_contract in full_redesign_css, f"Codeforces-style homepage layout is missing: {home_contract}.")
     for layout_contract in (".oj-public-home", ".oj-public-header", ".oj-dashboard", ".oj-contest-row", ".oj-app-shell .sidebar", ".auth-shell", ".oj-app-shell .exam-heading-panel", "@media(max-width:700px)"):
         check(layout_contract in full_redesign_css, f"Full redesign responsive layout is missing: {layout_contract}.")
     for content_contract in ("مسابقه‌ها و تمرین", "فهرست مسابقه‌ها", "مسابقه‌های عمومی", "مسابقهٔ پیش‌رو"):
@@ -334,10 +338,14 @@ if APP.is_file():
           "The extra theme control in the mobile topbar must be hidden.")
     check('.oj-app-shell .topbar button:has(svg.lucide-moon)' in mobile_css,
           "The extra theme control in the mobile topbar must be hidden for both themes.")
-    check('<div className="oj-hero-live-count">{fa(ended.length)}<span>مسابقهٔ برگزارشده</span></div>' in app,
-          "The public homepage hero must show the completed contest count.")
-    check('<div className="oj-hero-live-count">{fa(active.length)}<span>مسابقهٔ فعال</span></div>' not in app,
-          "The public homepage hero still shows the active contest count.")
+    check('<section className="fj-cf-attention">' in app
+          and "مسابقهٔ بعدی کداَکس" in app
+          and "آخرین فعالیت‌ها" in app
+          and "مسابقه‌های اخیر" in app,
+          "The homepage must expose the next contest, community activity feed and recent contests.")
+    check("saveStage" in app and "issue?.message" in app and "PGRST202" in app
+          and "profile-avatars" in app,
+          "Profile save errors must expose the failed step and Supabase diagnostics instead of [object Object].")
     check("mobile-signout-button" in app and "await supabase.auth.signOut()" in app,
           "The mobile app bar must provide a direct sign-out action.")
     check("aria-expanded={sidebarOpen}" in app and "setSidebarOpen((open) => !open)" in app,
