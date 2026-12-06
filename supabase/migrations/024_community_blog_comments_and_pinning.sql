@@ -47,6 +47,7 @@ create policy blog_posts_delete_owner_or_admin on public.blog_posts
 
 -- Authors may attach existing tags or create new ones through ensure_blog_tag().
 drop policy if exists blog_tags_insert_admin on public.blog_tags;
+drop policy if exists blog_tags_insert_authenticated on public.blog_tags;
 create policy blog_tags_insert_authenticated on public.blog_tags
   for insert to authenticated
   with check ((select auth.uid()) is not null);
@@ -121,6 +122,27 @@ alter table public.blog_posts
 create unique index if not exists blog_posts_single_pinned_idx
   on public.blog_posts (is_pinned)
   where is_pinned = true and is_published = true;
+
+-- Prevent ordinary post owners from bypassing the admin-only pin RPC by updating is_pinned directly.
+create or replace function public.guard_blog_pin_changes()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+begin
+  if new.is_pinned is distinct from coalesce(old.is_pinned, false)
+     and not coalesce((select public.is_admin()), false) then
+    raise exception 'فقط مدیر سامانه می‌تواند مطلبی را سنجاق کند.';
+  end if;
+  return new;
+end;
+$;
+
+drop trigger if exists blog_posts_guard_pin_changes on public.blog_posts;
+create trigger blog_posts_guard_pin_changes
+before insert or update of is_pinned on public.blog_posts
+for each row execute function public.guard_blog_pin_changes();
 
 create or replace function public.clear_blog_pin_when_unpublished()
 returns trigger
