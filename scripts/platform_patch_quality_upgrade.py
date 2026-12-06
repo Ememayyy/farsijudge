@@ -49,6 +49,11 @@ def main() -> None:
       <div className="brand">""", """    <aside className="sidebar" id="app-navigation-drawer" aria-label="فهرست اصلی سامانه">
       <div className="brand">""", "named app navigation drawer")
     app = patch(app, """      <nav className="side-nav" onClick={() => setSidebarOpen(false)}>""", """      <nav className="side-nav" aria-label="بخش‌های سامانه" onClick={() => setSidebarOpen(false)}>""", "app navigation landmark")
+    app = patch(app, "یک تیم چهار نفره بسازید یا دعوت‌نامه عضویت را بپذیرید.", "یک تیم سه‌نفره بسازید یا دعوت‌نامه عضویت را بپذیرید.", "three-person team introduction")
+    app = patch(app, "از ۴ عضو", "از ۳ عضو", "three-person team capacity label")
+    app = patch(app, "members.length + pendingInvitationCount < 4", "members.length + pendingInvitationCount < 3", "three-person team invitation limit")
+    app = patch(app, "هر تیم حداکثر یک کاپیتان و سه عضو دیگر دارد. پس از ثبت‌نام تیم در مسابقه پیش‌رو، ترکیب اعضا تا پایان مسابقه ثابت می‌ماند.", "هر تیم جدید حداکثر سه عضو با احتساب کاپیتان دارد. تیم‌های چهارعضویِ قدیمی و سابقه آن‌ها حفظ می‌شوند؛ پس از ثبت‌نام تیم در مسابقه، ترکیب اعضا تا پایان مسابقه ثابت می‌ماند.", "three-person team policy")
+    app = patch(app, '<span className="private-chip">{fa(members.length)} از ۳ عضو</span>', '<span className="private-chip">{members.length > 3 ? fa(members.length) + " عضو در ترکیب قبلی" : fa(members.length) + " از ۳ عضو"}</span>', "grandfathered team count display")
     app = patch(app, """    <main className="main-area">""", """    <main className="main-area" id="main-content" tabIndex={-1}>""", "main content landmark")
     APP.write_text(app, encoding="utf-8")
 
