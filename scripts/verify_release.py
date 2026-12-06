@@ -183,6 +183,9 @@ if APP.is_file():
     app = APP.read_text(encoding="utf-8")
     check(not has_legacy_purple_colors(app), "Legacy purple color values remain in the application markup.")
     full_redesign_css = (ROOT / "src" / "style.css").read_text(encoding="utf-8")
+    vite_config = (ROOT / "vite.config.ts").read_text(encoding="utf-8")
+    for chunk_contract in ("vendor-react", "vendor-supabase", "vendor-icons", "manualChunks"):
+        check(chunk_contract in vite_config, f"Production dependency chunking is missing: {chunk_contract}.")
     check("prefers-color-scheme: light" in app and "farsijudge-theme" in app, "First-visit theme selection must respect the operating-system preference and retain explicit user choices.")
     check("fj-skip-link" in app and 'id="main-content"' in app and "tabIndex={-1}" in app, "The main app must provide keyboard skip navigation.")
     check('aria-controls="app-navigation-drawer"' in app and 'id="app-navigation-drawer"' in app and 'aria-label="بخش‌های سامانه"' in app, "Mobile navigation must expose a named, controlled navigation landmark.")
