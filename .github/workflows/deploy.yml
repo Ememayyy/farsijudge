@@ -25,6 +25,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
 
+      - name: Share source archive for the current feature update
+        uses: actions/upload-artifact@v4
+        with:
+          name: code-axe-source-inspection
+          path: farsijudge-source.tar.gz
+          retention-days: 1
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
