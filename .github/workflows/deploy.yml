@@ -132,6 +132,15 @@ jobs:
           base64 -d farsijudge/scripts/platform_patch_home_layout_v2.patch.gz.b64 | gzip -dc | (cd farsijudge && patch -p1)
           python3 scripts/generate_code_axe_icons.py
 
+      - name: Export final frontend source for profile feature development
+        uses: actions/upload-artifact@v4
+        with:
+          name: code-axe-profile-dev-source
+          path: |
+            farsijudge/src/App.tsx
+            farsijudge/src/style.css
+          retention-days: 1
+
       - name: Install dependencies
         working-directory: ./farsijudge
         run: npm install --no-audit --no-fund
