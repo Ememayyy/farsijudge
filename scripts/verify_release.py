@@ -277,8 +277,10 @@ if APP.is_file():
           "Display-name changes must refresh the profile in-place and verify the saved value.")
     check("نمره" not in app,
           "Visible score terminology must use امتیاز rather than نمره.")
-    check("مدیریت بلاگ" not in app and "مدیریت مطالب" in app,
-          "Post administration must be reachable from the مطالب section.")
+    check("نوشتن مطلب جدید" in app
+          and "page === 'blog-admin' && isLoggedIn" in app
+          and "isAdmin && post.is_published" in app,
+          "Community blog publishing must be available to signed-in users, with pin controls limited to admins.")
     check("fj-auth-page" in app and ".fj-auth-page" in full_redesign_css,
           "The revised authentication page layout is missing.")
     check("results_release_at,announcement,tags,registration_mode,contest_number,created_at,created_by" in app,
