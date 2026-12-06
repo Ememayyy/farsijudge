@@ -884,7 +884,7 @@ if browser_smoke_path.is_file():
     browser_smoke = browser_smoke_path.read_text(encoding="utf-8")
     for browser_contract in (
         "viewports = (360, 375, 390, 430, 768, 1024, 1440)",
-        'routes = ("home", "contests", "posts", "login")',
+        'routes = ("home", "contests", "problems", "posts", "login")',
         "horizontal page overflow",
         ".fj-global-mobile-drawer",
         "mobile navigation button",
