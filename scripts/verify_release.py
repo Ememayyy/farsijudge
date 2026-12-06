@@ -181,6 +181,8 @@ if APP.is_file():
     app = APP.read_text(encoding="utf-8")
     check(not has_legacy_purple_colors(app), "Legacy purple color values remain in the application markup.")
     full_redesign_css = (ROOT / "src" / "style.css").read_text(encoding="utf-8")
+    for home_contract in (".fj-cf-active-panel", ".fj-cf-top-contributors", ".fj-cf-contributor-row", ".fj-cf-live-dot"):
+        check(home_contract in full_redesign_css, f"Codeforces-style sidebar panel is missing: {home_contract}.")
     check("function PinnedBlogPostCard(" in app and "sanitizeBlogHtml(post.content_html)" in app
           and "pinnedPost && <PinnedBlogPostCard" in app,
           "Pinned community posts must render their complete sanitized content on home and blog pages.")
@@ -284,6 +286,10 @@ if APP.is_file():
           and "fj-cf-attention" in app and "fj-cf-home-columns" in app
           and "fj-cf-find-user-form" in app and "fj-cf-recent-contest-list" in app,
           "The public homepage must use the compact Codeforces-style attention, feed, search and sidebar layout.")
+    check("fj-cf-active-panel" in app and "fj-cf-top-contributors" in app
+          and "post.upvotes" in app and "post.downvotes" in app
+          and "مشارکت‌کنندگان برتر" in app,
+          "The homepage live contest and top contributor panels must use real contest and blog vote data.")
     contest_directory = app.split("function PublicContestDirectory(", 1)[1].split("\nfunction WelcomePage(", 1)[0] if "function PublicContestDirectory(" in app else ""
     check("در حال برگزاری" in contest_directory and "مسابقه‌های آینده" in contest_directory and "مسابقه‌های برگزارشده" in contest_directory and "oj-filter-tabs" not in contest_directory,
           "Contest list must use three fixed schedule partitions instead of filter tabs.")
