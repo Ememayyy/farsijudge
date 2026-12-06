@@ -315,6 +315,22 @@ if APP.is_file():
           and "page === 'blog-admin' && isLoggedIn" in app
           and "isAdmin && post.is_published" in app,
           "Community blog publishing must be available to signed-in users, with pin controls limited to admins.")
+    for problem_contract in (
+        "function ProblemsetPage(",
+        "function ProblemDetailPage(",
+        "function ProblemEditorPage(",
+        "submit_practice_problem_answer",
+        "set_problem_private_data",
+        "get_problem_editor_private_data",
+        "get_my_problem_submissions",
+        "page === 'problems'",
+        "page === 'problem'",
+        "page === 'problem-editor'",
+        "داوری این نوع مسئله هنوز فعال نیست",
+    ):
+        check(problem_contract in app, f"Problem bank interface is missing: {problem_contract}.")
+    check("CODE AXE PROBLEM BANK & PRACTICE ENGINE" in full_redesign_css,
+          "The responsive Code Axe problem-bank styles are missing.")
     check("function ProfileSettings(" in app
           and "function ProfilePage(" in app
           and "search_public_profiles" in app
@@ -810,6 +826,29 @@ if team_limit_migration.is_file():
     ):
         check(required in team_sql, f"Migration 026 is missing three-person team safety contract: {required}.")
 
+problem_practice_migration = MIGRATIONS / "027_problem_bank_practice.sql"
+check(problem_practice_migration.is_file(), "Migration 027 secure problem practice is missing.")
+if problem_practice_migration.is_file():
+    problem_sql = re.sub(r"\\s+", " ", problem_practice_migration.read_text(encoding="utf-8")).lower()
+    for required in (
+        "add column if not exists options jsonb not null default '[]'::jsonb",
+        "create or replace function public.set_problem_private_data(",
+        "create or replace function public.get_problem_editor_private_data(",
+        "create or replace function public.submit_practice_problem_answer(",
+        "create or replace function public.get_my_problem_submissions(",
+        "security definer",
+        "set search_path = ''",
+        "revoke all on function public.submit_practice_problem_answer(uuid, text, jsonb) from public, anon",
+        "grant execute on function public.submit_practice_problem_answer(uuid, text, jsonb) to authenticated",
+        "expected_answer is null",
+        "never return expected_answer to the browser",
+        "pg_advisory_xact_lock",
+        "v_recent_count >= 15",
+        "v_daily_count >= 80",
+        "ارسال کد، خروجی یا فایل تا زمان راه‌اندازی judge امن فعال نیست.",
+    ):
+        check(required in problem_sql, f"Migration 027 is missing a problem-practice security contract: {required}.")
+
 delete_virtual_migration = MIGRATIONS / "023_virtual_contest_deletion.sql"
 check(delete_virtual_migration.is_file(), "Migration 023 virtual contest deletion is missing.")
 if delete_virtual_migration.is_file():
@@ -830,7 +869,7 @@ except ImportError:
     if os.environ.get("REQUIRE_PGLAST") == "1":
         errors.append("pglast is required for SQL syntax checks but is not installed.")
 else:
-    for number in range(2, 27):
+    for number in range(2, 28):
         matches = sorted(MIGRATIONS.glob(f"{number:03d}_*.sql"))
         check(len(matches) == 1, f"Expected exactly one migration numbered {number:03d}.")
         if matches:
