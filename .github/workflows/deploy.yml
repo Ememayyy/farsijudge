@@ -156,6 +156,8 @@ jobs:
         shell: bash
         run: |
           base64 -d scripts/codeaxe_release_028_030.tar.gz.b64 | tar -xz
+          # NULL-safe ownership check: a deleted/unknown owner must not bypass grader authorization.
+          sed -i 's/v_problem.created_by <> v_uid/v_problem.created_by is distinct from v_uid/' supabase/migrations/028_problem_workflows.sql
           cp supabase/migrations/028_problem_workflows.sql farsijudge/supabase/migrations/
           cp supabase/migrations/029_social_notifications_moderation.sql farsijudge/supabase/migrations/
           cp supabase/migrations/030_global_search.sql farsijudge/supabase/migrations/
