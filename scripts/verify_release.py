@@ -293,6 +293,15 @@ if APP.is_file():
           and "page === 'blog-admin' && isLoggedIn" in app
           and "isAdmin && post.is_published" in app,
           "Community blog publishing must be available to signed-in users, with pin controls limited to admins.")
+    check("function ProfileSettings(" in app
+          and "function ProfilePage(" in app
+          and "search_public_profiles" in app
+          and "get_public_profile" in app
+          and "get_public_profile_contest_history" in app
+          and "update_my_profile_extras" in app
+          and "profile-avatars" in app
+          and "fj-handle-search" in app,
+          "Expanded profiles, avatar upload, public profile history and Codeforces-style handle search are required.")
     check("fj-auth-page" in app and ".fj-auth-page" in full_redesign_css,
           "The revised authentication page layout is missing.")
     check("results_release_at,announcement,tags,registration_mode,contest_number,created_at,created_by" in app,
@@ -668,6 +677,29 @@ if blog_votes_migration.is_file():
     ):
         check(required in vote_sql, f"Migration 018 is missing voting contract: {required}.")
 
+profile_history_migration = MIGRATIONS / "025_community_profiles_and_team_history.sql"
+check(profile_history_migration.is_file(), "Migration 025 public profiles and durable team history is missing.")
+if profile_history_migration.is_file():
+    profile_sql = re.sub(r"\s+", " ", profile_history_migration.read_text(encoding="utf-8")).lower()
+    for required in (
+        "add column if not exists headline text",
+        "add column if not exists profile_visibility boolean not null default true",
+        "create policy profile_avatars_public_read",
+        "create or replace function public.update_my_profile_extras",
+        "create table if not exists public.team_registration_members",
+        "create trigger exam_team_registration_snapshot",
+        "create trigger exam_team_registration_snapshot_delete",
+        "create or replace function public.search_public_profiles",
+        "create or replace function public.get_public_profile",
+        "create or replace function public.get_public_profile_contest_history",
+        "create or replace function public.get_contest_participant_counts()",
+        "create or replace function public.get_contest_participants(p_exam_id uuid)",
+        "grant execute on function public.search_public_profiles(text, integer) to anon, authenticated",
+        "grant execute on function public.get_public_profile(text) to anon, authenticated",
+        "grant execute on function public.get_public_profile_contest_history(text) to anon, authenticated",
+    ):
+        check(required in profile_sql, f"Migration 025 is missing profile/history contract: {required}.")
+
 community_blog_migration = MIGRATIONS / "024_community_blog_comments_and_pinning.sql"
 check(community_blog_migration.is_file(), "Migration 024 community blog features is missing.")
 if community_blog_migration.is_file():
@@ -753,7 +785,7 @@ except ImportError:
     if os.environ.get("REQUIRE_PGLAST") == "1":
         errors.append("pglast is required for SQL syntax checks but is not installed.")
 else:
-    for number in range(2, 25):
+    for number in range(2, 26):
         matches = sorted(MIGRATIONS.glob(f"{number:03d}_*.sql"))
         check(len(matches) == 1, f"Expected exactly one migration numbered {number:03d}.")
         if matches:
