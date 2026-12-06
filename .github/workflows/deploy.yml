@@ -142,6 +142,15 @@ jobs:
           python3 scripts/generate_code_axe_icons.py
 
       # Profile release: validate compressed patch, PostgreSQL migration and browser render.
+      - name: Export patched source for profile error and homepage redesign
+        uses: actions/upload-artifact@v4
+        with:
+          name: code-axe-home-source
+          path: |
+            farsijudge/src/App.tsx
+            farsijudge/src/style.css
+          retention-days: 1
+
       - name: Install dependencies
         working-directory: ./farsijudge
         run: npm install --no-audit --no-fund
