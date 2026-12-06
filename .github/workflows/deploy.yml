@@ -141,7 +141,7 @@ jobs:
           base64 -d farsijudge/scripts/platform_patch_025_restore_components.patch.gz.b64 | gzip -dc | (cd farsijudge && patch -p2)
           python3 scripts/generate_code_axe_icons.py
 
-      # Profile feature release: keep historical contest data and public profile UI.
+      # Profile release: validate compressed patch, PostgreSQL migration and browser render.
       - name: Install dependencies
         working-directory: ./farsijudge
         run: npm install --no-audit --no-fund
