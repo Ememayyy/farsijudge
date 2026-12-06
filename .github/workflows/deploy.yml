@@ -163,6 +163,8 @@ jobs:
           cp scripts/platform_patch_029.py farsijudge/scripts/
           cp scripts/platform_patch_030.py farsijudge/scripts/
           (cd farsijudge && python3 scripts/platform_patch_028.py && python3 scripts/platform_patch_029.py && python3 scripts/platform_patch_030.py)
+          # Strict TypeScript: grading saves only need the RPC error result.
+          sed -i "s/const {data,error:gradeError}=await supabase.rpc('grade_problem_submission'/const {error:gradeError}=await supabase.rpc('grade_problem_submission'/" farsijudge/src/App.tsx
       # Profile release: validate compressed patch, PostgreSQL migration and browser render.
       - name: Install dependencies
         working-directory: ./farsijudge
