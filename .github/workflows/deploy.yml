@@ -153,6 +153,18 @@ jobs:
           python3 scripts/generate_code_axe_icons.py
 
       # Profile release: validate compressed patch, PostgreSQL migration and browser render.
+      - name: Preserve fully patched source for audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: code-axe-transformed-source
+          path: |
+            farsijudge/src/
+            farsijudge/package.json
+            farsijudge/index.html
+            farsijudge/supabase/
+            farsijudge/public/
+          if-no-files-found: error
+          retention-days: 1
       - name: Install dependencies
         working-directory: ./farsijudge
         run: npm install --no-audit --no-fund
