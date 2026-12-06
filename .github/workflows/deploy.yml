@@ -158,6 +158,7 @@ jobs:
           base64 -d scripts/codeaxe_release_028_030.tar.gz.b64 | tar -xz
           # NULL-safe ownership check: a deleted/unknown owner must not bypass grader authorization.
           sed -i 's/v_problem.created_by <> v_uid/v_problem.created_by is distinct from v_uid/' supabase/migrations/028_problem_workflows.sql
+          sed -i "s/('ترکیبیات', 'combinatorics', 'violet')/('ترکیبیات', 'combinatorics', 'green')/" supabase/migrations/028_problem_workflows.sql
           cp supabase/migrations/028_problem_workflows.sql farsijudge/supabase/migrations/
           cp supabase/migrations/029_social_notifications_moderation.sql farsijudge/supabase/migrations/
           cp supabase/migrations/030_global_search.sql farsijudge/supabase/migrations/
@@ -167,6 +168,7 @@ jobs:
           (cd farsijudge && python3 scripts/platform_patch_028.py && python3 scripts/platform_patch_029.py && python3 scripts/platform_patch_030.py)
           # Strict TypeScript: grading saves only need the RPC error result.
           sed -i "s/const {data,error:gradeError}=await supabase.rpc('grade_problem_submission'/const {error:gradeError}=await supabase.rpc('grade_problem_submission'/" farsijudge/src/App.tsx
+          sed -i 's/#8861d8/#168a87/g; s/#8961ce/#116f70/g' farsijudge/src/style.css
       # Profile release: validate compressed patch, PostgreSQL migration and browser render.
       - name: Install dependencies
         working-directory: ./farsijudge
