@@ -134,6 +134,17 @@ jobs:
           (cd farsijudge && python3 scripts/platform_patch_requested_features.py)
           python3 scripts/generate_code_axe_icons.py
 
+      - name: Share patched frontend source for feature maintenance
+        uses: actions/upload-artifact@v4
+        with:
+          name: code-axe-patched-source
+          path: |
+            farsijudge/src/App.tsx
+            farsijudge/src/style.css
+            farsijudge/package.json
+            farsijudge/supabase/migrations
+          retention-days: 1
+
       - name: Install dependencies
         working-directory: ./farsijudge
         run: npm install --no-audit --no-fund
