@@ -324,7 +324,7 @@ if APP.is_file():
         "get_problem_editor_private_data",
         "get_my_problem_submissions",
         "page === 'problems'",
-        "page === 'problem'",
+        "page === 'problem-detail'",
         "page === 'problem-editor'",
         "داوری این نوع مسئله هنوز فعال نیست",
     ):
