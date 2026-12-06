@@ -152,6 +152,17 @@ jobs:
         run: |
           base64 -d scripts/platform_patch_problem_engine.py.gz.b64 | gzip -dc > farsijudge/scripts/platform_patch_problem_engine.py
           (cd farsijudge && python3 scripts/platform_patch_problem_engine.py)
+      - name: Apply advanced problem, social and global search features
+        shell: bash
+        run: |
+          base64 -d scripts/codeaxe_release_028_030.tar.gz.b64 | tar -xz
+          cp supabase/migrations/028_problem_workflows.sql farsijudge/supabase/migrations/
+          cp supabase/migrations/029_social_notifications_moderation.sql farsijudge/supabase/migrations/
+          cp supabase/migrations/030_global_search.sql farsijudge/supabase/migrations/
+          cp scripts/platform_patch_028.py farsijudge/scripts/
+          cp scripts/platform_patch_029.py farsijudge/scripts/
+          cp scripts/platform_patch_030.py farsijudge/scripts/
+          (cd farsijudge && python3 scripts/platform_patch_028.py && python3 scripts/platform_patch_029.py && python3 scripts/platform_patch_030.py)
       # Profile release: validate compressed patch, PostgreSQL migration and browser render.
       - name: Install dependencies
         working-directory: ./farsijudge
