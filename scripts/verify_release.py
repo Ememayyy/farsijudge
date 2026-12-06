@@ -829,7 +829,7 @@ if team_limit_migration.is_file():
 problem_practice_migration = MIGRATIONS / "027_problem_bank_practice.sql"
 check(problem_practice_migration.is_file(), "Migration 027 secure problem practice is missing.")
 if problem_practice_migration.is_file():
-    problem_sql = re.sub(r"\\s+", " ", problem_practice_migration.read_text(encoding="utf-8")).lower()
+    problem_sql = re.sub(r"\s+", " ", problem_practice_migration.read_text(encoding="utf-8")).lower()
     for required in (
         "add column if not exists options jsonb not null default '[]'::jsonb",
         "create or replace function public.set_problem_private_data(",
