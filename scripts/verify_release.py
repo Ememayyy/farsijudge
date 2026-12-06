@@ -849,6 +849,11 @@ if browser_smoke_path.is_file():
         "horizontal page overflow",
         ".fj-global-mobile-drawer",
         "mobile navigation button",
+        'service_workers="allow"',
+        "offline_context.set_offline(True)",
+        "offline_navigation_status",
+        "javascriptCached",
+        "stylesheetCached",
     ):
         check(browser_contract in browser_smoke, f"Responsive browser coverage is missing: {browser_contract}.")
 
