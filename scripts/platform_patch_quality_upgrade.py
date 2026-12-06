@@ -3,7 +3,7 @@
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-APP, CSS, INDEX, VITE = ROOT / "src/App.tsx", ROOT / "src/style.css", ROOT / "index.html", ROOT / "vite.config.ts"
+APP, CSS, INDEX, VITE, SW = ROOT / "src/App.tsx", ROOT / "src/style.css", ROOT / "index.html", ROOT / "vite.config.ts", ROOT / "public/sw.js"
 
 
 def patch(source: str, old: str, new: str, label: str) -> str:
@@ -14,7 +14,7 @@ def patch(source: str, old: str, new: str, label: str) -> str:
 
 
 def main() -> None:
-    for path in (APP, CSS, INDEX, VITE):
+    for path in (APP, CSS, INDEX, VITE, SW):
         if not path.is_file():
             raise SystemExit(f"Required generated source file is missing: {path}")
 
@@ -179,7 +179,100 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   },
 })""", "cacheable dependency chunks")
     VITE.write_text(vite, encoding="utf-8")
-    print("PASS: system theme, resilient preferences, mobile safe-area layout, skip navigation, accessibility and cacheable vendor chunks applied.")
+    sw_source = r"""const CACHE_NAME = 'code-axe-shell-v2';
+const SHELL_URL = new URL('./', self.registration.scope).href;
+const CORE_ASSETS = [
+  'manifest.webmanifest',
+  'code-axe-favicon.svg',
+  'code-axe-icon-192.png',
+  'code-axe-icon-512.png',
+  'code-axe-icon-maskable-512.png',
+  'apple-touch-icon.png',
+  'fj-logo.svg'
+];
+
+async function cacheAppShell() {
+  const cache = await caches.open(CACHE_NAME);
+  const page = await fetch(SHELL_URL, { cache: 'no-store' });
+  if (!page.ok) throw new Error('The Code Axe application shell could not be cached.');
+  await cache.put(SHELL_URL, page.clone());
+
+  const html = await page.text();
+  const assets = new Set(CORE_ASSETS.map(path => new URL(path, SHELL_URL).href));
+  const references = html.matchAll(/(?:src|href)=["']([^"']+)["']/gi);
+
+  for (const match of references) {
+    const reference = match[1];
+    if (!/\.(?:js|css|svg|png|webmanifest|woff2?)(?:[?#]|$)/i.test(reference)) continue;
+    try {
+      const url = new URL(reference, SHELL_URL);
+      if (url.origin === self.location.origin) assets.add(url.href);
+    } catch { /* Ignore malformed or unsupported resource references. */ }
+  }
+
+  await Promise.all([...assets].map(async url => {
+    try {
+      const response = await fetch(url, { cache: 'no-store' });
+      if (response.ok && response.type !== 'opaque') await cache.put(url, response);
+    } catch { /* Optional icons or fonts must not block installation. */ }
+  }));
+}
+
+self.addEventListener('install', event => {
+  event.waitUntil(cacheAppShell().then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil(
+    caches.keys()
+      .then(keys => Promise.all(keys
+        .filter(key => key === 'farsi-judge-shell-v1' || (key.startsWith('code-axe-shell-') && key !== CACHE_NAME))
+        .map(key => caches.delete(key))))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', event => {
+  const request = event.request;
+  if (request.method !== 'GET') return;
+
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+
+  if (request.mode === 'navigate') {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      try {
+        const response = await fetch(request);
+        if (response.ok && response.type === 'basic') await cache.put(SHELL_URL, response.clone());
+        return response;
+      } catch {
+        const cached = await cache.match(SHELL_URL);
+        return cached || new Response('برای بارگذاری Code Axe به اینترنت متصل شوید.', {
+          status: 503,
+          headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+        });
+      }
+    })());
+    return;
+  }
+
+  const cacheable = ['script', 'style', 'image', 'font'].includes(request.destination)
+    || url.pathname.endsWith('.webmanifest');
+  if (!cacheable) return;
+
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    const cached = await cache.match(request);
+    if (cached) return cached;
+    const response = await fetch(request);
+    if (response.ok && response.type === 'basic') await cache.put(request, response.clone());
+    return response;
+  })());
+});
+"""
+    SW.write_text(sw_source, encoding="utf-8")
+    print("PASS: system theme, resilient preferences, mobile safe-area layout, skip navigation, vendor chunking and offline app-shell caching applied.")
 
 
 if __name__ == "__main__":
