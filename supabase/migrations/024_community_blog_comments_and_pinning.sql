@@ -145,7 +145,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 begin
   if new.is_pinned is distinct from coalesce(old.is_pinned, false)
      and not coalesce((select public.is_admin()), false) then
@@ -153,7 +153,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 
 drop trigger if exists blog_posts_guard_pin_changes on public.blog_posts;
 create trigger blog_posts_guard_pin_changes
