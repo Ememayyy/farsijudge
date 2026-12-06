@@ -181,6 +181,18 @@ if APP.is_file():
     app = APP.read_text(encoding="utf-8")
     check(not has_legacy_purple_colors(app), "Legacy purple color values remain in the application markup.")
     full_redesign_css = (ROOT / "src" / "style.css").read_text(encoding="utf-8")
+    check("function PinnedBlogPostCard(" in app and "sanitizeBlogHtml(post.content_html)" in app
+          and "pinnedPost && <PinnedBlogPostCard" in app,
+          "Pinned community posts must render their complete sanitized content on home and blog pages.")
+    check("window.scrollTo({ top: 0, left: 0, behavior: 'auto' })" in app,
+          "Navigating to a new route must reset the viewport to the top.")
+    check('className="fj-cf-upcoming-menu"' in app and "setUpcomingOpen(open => !open)" in app
+          and 'grid-template-areas:"sidebar feed"' in full_redesign_css
+          and 'grid-template-areas:"feed" "sidebar"' in full_redesign_css,
+          "Upcoming contests must use a collapsible hamburger control in the opposite desktop sidebar.")
+    check("fj-admin-users-summary" in app and "statusFilter" in app
+          and "fj-admin-user-more" in app and "fj-admin-user-avatar" in app,
+          "The user administration page must use the organized summary, filters and expandable account details.")
     check(not has_legacy_purple_colors(full_redesign_css), "Legacy purple color values remain in the final stylesheet.")
     check("CODE AXE — final palette pass" in full_redesign_css, "The final teal/blue/gold palette override is missing.")
     check(".contest-tag--geometry" in full_redesign_css and "#3478c8" in full_redesign_css, "Geometry topic color was not moved off purple.")
