@@ -32,7 +32,8 @@ compact = """          <section className="fj-cf-attention">
           </section>
 
 """
-app = app.replace(feed_anchor, compact + feed_anchor, 1)
+if "fj-cf-attention-body-compact" not in app:
+    app = app.replace(feed_anchor, compact + feed_anchor, 1)
 app_path.write_text(app, encoding="utf-8")
 
 css = css_path.read_text(encoding="utf-8")
