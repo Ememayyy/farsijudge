@@ -5,8 +5,16 @@ from pathlib import Path
 app_path = Path(__file__).resolve().parents[1] / "src" / "App.tsx"
 app = app_path.read_text(encoding="utf-8")
 
-old_guard = "if (!client || !isLoggedIn) return"
-new_guard = "if (!client || !canManageContests) return"
+old_guard = """const client = supabase
+    if (!client || !isLoggedIn) return
+    let alive = true
+    let running = false
+    const archiveEndedQuestions"""
+new_guard = """const client = supabase
+    if (!client || !canManageContests) return
+    let alive = true
+    let running = false
+    const archiveEndedQuestions"""
 if app.count(old_guard) == 1:
     app = app.replace(old_guard, new_guard, 1)
 elif app.count(new_guard) != 1:
