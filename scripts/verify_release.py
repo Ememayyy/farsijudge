@@ -921,6 +921,21 @@ if delete_virtual_migration.is_file():
     ):
         check(required in deletion_sql, f"Migration 023 is missing owner-only deletion contract: {required}.")
 
+archive_questions_migration = MIGRATIONS / "031_contest_question_bank_archive.sql"
+check(archive_questions_migration.is_file(), "Migration 031 contest question archiving is missing.")
+if archive_questions_migration.is_file():
+    archive_sql = re.sub(r"\\s+", " ", archive_questions_migration.read_text(encoding="utf-8")).lower()
+    for required in (
+        "create or replace function public.archive_ended_contest_questions()",
+        "problems_legacy_exam_question_uidx",
+        "'source_exam_id'",
+        "'source_exam_title'",
+        "'source_question_number'",
+        "grant execute on function public.archive_ended_contest_questions() to authenticated",
+        "pg_advisory_xact_lock",
+    ):
+        check(required in archive_sql, f"Migration 031 is missing a contest-question archive contract: {required}.")
+
 # Parse every SQL migration with PostgreSQL's grammar parser in CI.
 try:
     from pglast import parse_sql
@@ -928,7 +943,7 @@ except ImportError:
     if os.environ.get("REQUIRE_PGLAST") == "1":
         errors.append("pglast is required for SQL syntax checks but is not installed.")
 else:
-    for number in range(2, 31):
+    for number in range(2, 32):
         matches = sorted(MIGRATIONS.glob(f"{number:03d}_*.sql"))
         check(len(matches) == 1, f"Expected exactly one migration numbered {number:03d}.")
         if matches:
