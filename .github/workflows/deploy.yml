@@ -173,6 +173,18 @@ jobs:
           cp scripts/platform_patch_extreme_visual_wrapper.py farsijudge/scripts/platform_patch_extreme_visual_wrapper.py
           (cd farsijudge && python3 scripts/platform_patch_extreme_visual_wrapper.py)
       # Profile release: validate compressed patch, PostgreSQL migration and browser render.
+      - name: Archive generated frontend source for release verification
+        uses: actions/upload-artifact@v4
+        with:
+          name: code-axe-generated-source-${{ github.run_number }}-${{ github.run_attempt }}
+          path: |
+            farsijudge/src/
+            farsijudge/package.json
+            farsijudge/package-lock.json
+            farsijudge/tsconfig*.json
+            farsijudge/vite.config.ts
+          retention-days: 2
+
       - name: Install dependencies
         working-directory: ./farsijudge
         run: npm install --no-audit --no-fund
