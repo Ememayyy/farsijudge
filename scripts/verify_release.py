@@ -315,7 +315,9 @@ if APP.is_file():
           "The homepage live contest and top contributor panels must use real contest and blog vote data.")
     check("fj-cf-attention-body-compact" in app and "مسابقهٔ بعدی کداَکس" in app,
           "The homepage must retain a compact next-contest strip.")
-    check("if (!client || !canManageContests) return" in app and "archive_ended_contest_questions" in app,
+    archive_effect = app.split("const archiveEndedQuestions", 1)[1].split("const selectedStatus", 1)[0] if "const archiveEndedQuestions" in app and "const selectedStatus" in app else ""
+    check(bool(re.search(r"if\\s*\\(\\s*!client\\s*\\|\\|\\s*!canManageContests\\s*\\)\\s*return", archive_effect))
+          and "archive_ended_contest_questions" in archive_effect,
           "Contest-question archival polling must run only for contest managers.")
     contest_directory = app.split("function PublicContestDirectory(", 1)[1].split("\nfunction WelcomePage(", 1)[0] if "function PublicContestDirectory(" in app else ""
     check("در حال برگزاری" in contest_directory and "مسابقه‌های آینده" in contest_directory and "مسابقه‌های برگزارشده" in contest_directory and "oj-filter-tabs" not in contest_directory,
