@@ -25,6 +25,7 @@ security definer
 set search_path = ''
 as $$
 declare
+  v_uid uuid := (select auth.uid());
   v_exam record;
   v_question record;
   v_problem_id uuid;
@@ -36,6 +37,13 @@ declare
   v_inserted boolean;
   v_created integer := 0;
 begin
+  -- Authenticated callers must be contest managers. The scheduled job has no
+  -- end-user JWT and is permitted to perform the same archival task.
+  if v_uid is not null
+    and not ((select public.is_admin()) or (select public.is_contest_designer())) then
+    raise exception 'فقط مدیر یا طراح مسابقه می‌تواند آرشیو سؤال‌های مسابقات را اجرا کند.';
+  end if;
+
   for v_exam in
     select
       e.id,
