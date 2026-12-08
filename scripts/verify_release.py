@@ -924,7 +924,7 @@ if delete_virtual_migration.is_file():
 archive_questions_migration = MIGRATIONS / "031_contest_question_bank_archive.sql"
 check(archive_questions_migration.is_file(), "Migration 031 contest question archiving is missing.")
 if archive_questions_migration.is_file():
-    archive_sql = re.sub(r"\\s+", " ", archive_questions_migration.read_text(encoding="utf-8")).lower()
+    archive_sql = re.sub(r"\s+", " ", archive_questions_migration.read_text(encoding="utf-8")).lower()
     for required in (
         "create or replace function public.archive_ended_contest_questions()",
         "problems_legacy_exam_question_uidx",
