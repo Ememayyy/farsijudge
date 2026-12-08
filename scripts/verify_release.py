@@ -313,6 +313,10 @@ if APP.is_file():
           and "post.upvotes" in app and "post.downvotes" in app
           and "مشارکت‌کنندگان برتر" in app,
           "The homepage live contest and top contributor panels must use real contest and blog vote data.")
+    check("fj-cf-attention-body-compact" in app and "مسابقهٔ بعدی کداَکس" in app,
+          "The homepage must retain a compact next-contest strip.")
+    check("if (!client || !canManageContests) return" in app and "archive_ended_contest_questions" in app,
+          "Contest-question archival polling must run only for contest managers.")
     contest_directory = app.split("function PublicContestDirectory(", 1)[1].split("\nfunction WelcomePage(", 1)[0] if "function PublicContestDirectory(" in app else ""
     check("در حال برگزاری" in contest_directory and "مسابقه‌های آینده" in contest_directory and "مسابقه‌های برگزارشده" in contest_directory and "oj-filter-tabs" not in contest_directory,
           "Contest list must use three fixed schedule partitions instead of filter tabs.")
@@ -932,6 +936,7 @@ if archive_questions_migration.is_file():
         "'source_exam_title'",
         "'source_question_number'",
         "grant execute on function public.archive_ended_contest_questions() to authenticated",
+        "public.is_contest_designer()",
         "pg_advisory_xact_lock",
     ):
         check(required in archive_sql, f"Migration 031 is missing a contest-question archive contract: {required}.")
