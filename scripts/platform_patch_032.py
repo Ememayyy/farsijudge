@@ -7,11 +7,6 @@ app_path = root / "src" / "App.tsx"
 css_path = root / "src" / "style.css"
 
 app = app_path.read_text(encoding="utf-8")
-poll_guard = "if (!client || !isLoggedIn) return"
-if app.count(poll_guard) != 1:
-    raise SystemExit("Expected one contest-archive polling guard")
-app = app.replace(poll_guard, "if (!client || !canManageContests) return", 1)
-
 poll_end = "return () => { alive = false; window.clearInterval(timer) }\n  }, [isLoggedIn])"
 if app.count(poll_end) != 1:
     raise SystemExit("Expected one contest-archive polling effect dependency")
