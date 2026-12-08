@@ -178,15 +178,6 @@ jobs:
           cp supabase/migrations/031_contest_question_bank_archive.sql farsijudge/supabase/migrations/031_contest_question_bank_archive.sql
           cp scripts/platform_patch_032.py farsijudge/scripts/platform_patch_032.py
           (cd farsijudge && python3 scripts/platform_patch_032.py)
-      - name: Diagnostic generated source snapshot
-        uses: actions/upload-artifact@v4
-        with:
-          name: code-axe-diagnostic-${{ github.run_number }}
-          path: |
-            farsijudge/src/App.tsx
-            farsijudge/src/style.css
-          retention-days: 1
-
       - name: Install dependencies
         working-directory: ./farsijudge
         run: npm install --no-audit --no-fund
