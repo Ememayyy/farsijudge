@@ -403,10 +403,22 @@ if search_start >= 0:
 elif "GlobalSearchBox onOpen" in app:
     raise SystemExit("Global search header was found but its safe removal boundary changed.")
 
-# Clarification notifications should return to contests instead of the blog feed.
+# Clarification notifications should return to the contest directory, not the blog.
+report_route_anchor = "else if(item.notification_type==='report_update') onNavigate('notifications')"
+if report_route_anchor in app and "item.notification_type==='exam_clarification'" not in app:
+    app = app.replace(
+        report_route_anchor,
+        report_route_anchor + "\\n    else if(item.notification_type==='exam_clarification' || item.notification_type==='exam_clarification_answer') onNavigate('contests')",
+        1
+    )
 app = app.replace(
-    "else if(item.notification_type==='report_update') onNavigate('notifications')\n    else onNavigate('posts')",
-    "else if(item.notification_type==='report_update') onNavigate('notifications')\n    else if(item.notification_type==='exam_clarification' || item.notification_type==='exam_clarification_answer') onNavigate('contests')\n    else onNavigate('posts')",
+    "item.notification_type==='submission_graded'?<CheckCircle2 size={18}/>:<Flag size={18}/>",
+    "item.notification_type==='submission_graded'?<CheckCircle2 size={18}/>:item.notification_type==='exam_clarification'||item.notification_type==='exam_clarification_answer'?<MessageCircle size={18}/>:<Flag size={18}/>",
+    1
+)
+app = app.replace(
+    "دعوت تیم، دنبال‌کننده‌ها، پاسخ‌های در انتظار تصحیح و نتیجهٔ ارسال‌ها.",
+    "دعوت تیم، دنبال‌کننده‌ها، پرسش‌های مسابقه، پاسخ‌های در انتظار تصحیح و نتیجهٔ ارسال‌ها.",
     1
 )
 
