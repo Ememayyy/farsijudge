@@ -314,52 +314,7 @@ if status_link_old in app:
     app = app.replace(status_link_old, status_link_new, 1)
 
 
-# Group the admin/designer destinations behind one compact menu. Keep every route available.
-nav_start = app.find("function BlogNavigation(")
-nav_end = app.find("\\nfunction BlogVoteControls(", nav_start)
-if nav_start >= 0 and nav_end > nav_start:
-    nav = app[nav_start:nav_end]
-    old_admin_items = """    ...(canManageContests ? [{ page: 'admin' as Page, label: isAdmin ? 'مدیریت مسابقه‌ها' : 'طراحی مسابقه', icon: <ShieldCheck size={18} />, protected: true }] : []),
-    ...(isAdmin ? [{ page: 'users' as Page, label: 'مدیریت کاربران', icon: <Users size={18} />, protected: true }] : []),"""
-    if old_admin_items in nav:
-        nav = nav.replace(old_admin_items, "", 1)
-        management_block = """  const managementItems: Array<{ page: Page; label: string; icon: React.ReactNode; protected?: boolean }> = [
-    ...(canManageContests ? [
-      { page: 'admin' as Page, label: isAdmin ? 'مدیریت مسابقه‌ها' : 'طراحی مسابقه', icon: <ShieldCheck size={18} />, protected: true },
-      { page: 'problem-reviews' as Page, label: 'بررسی پاسخ‌ها', icon: <ListChecks size={18} />, protected: true },
-    ] : []),
-    ...(isAdmin ? [
-      { page: 'users' as Page, label: 'مدیریت کاربران', icon: <Users size={18} />, protected: true },
-      { page: 'moderation' as Page, label: 'گزارش‌ها و نظارت', icon: <ShieldCheck size={18} />, protected: true },
-    ] : []),
-  ]
-  const renderManagement = (mobile = false) => managementItems.length ? <details className={'fj-global-management' + (mobile ? ' mobile' : '')}>
-    <summary><ShieldCheck size={18}/><span>مدیریت</span><ChevronDown size={14}/></summary>
-    <div className="fj-global-management-items">{managementItems.map(item => <button key={item.page} type="button" className={(page === item.page ? 'active ' : '') + (mobile ? 'fj-global-mobile-link' : 'fj-global-link')} onClick={() => navigate(item.page)}>{item.icon}<span>{item.label}</span></button>)}</div>
-  </details>
-  : null
-"""
-        nav_anchor = "  const navigate = (target: Page) => {"
-        if nav_anchor in nav:
-            nav = nav.replace(nav_anchor, management_block + nav_anchor, 1)
-        nav = nav.replace(
-            '<nav className="fj-global-links" aria-label="بخش‌های سامانه">{renderItems()}</nav>',
-            '<nav className="fj-global-links" aria-label="بخش‌های سامانه">{renderItems()}{renderManagement()}</nav>',
-            1
-        )
-        nav = nav.replace(
-            '<nav>{renderItems(true)}</nav>',
-            '<nav>{renderItems(true)}{renderManagement(true)}</nav>',
-            1
-        )
-        app = app[:nav_start] + nav + app[nav_end:]
-    else:
-        # A previous run may already have applied the grouping.
-        if "renderManagement" not in nav:
-            raise SystemExit("Admin navigation item group could not be located.")
-else:
-    raise SystemExit("BlogNavigation component not found for admin grouping.")
-
+# The global app-shell sidebar is the single management navigation; public blog nav remains unchanged.
 # Group the app-shell sidebar as well; all existing destinations remain reachable.
 side_start = app.find('<nav className="side-nav" aria-label="بخش‌های سامانه" onClick={() => setSidebarOpen(false)}>')
 side_end = app.find('</nav>', side_start) + len('</nav>') if side_start >= 0 else -1
