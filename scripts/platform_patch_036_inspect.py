@@ -30,12 +30,10 @@ for term in terms:
         print(app[start:end].replace("\\n", "\\n"))
         print("---")
 
-# Temporary audit: print the root JSX by using a literal search to avoid regex escaping.
+# Temporary audit: the final return in App is the root render expression.
 app_start = app.find("export default function App()")
 if app_start >= 0:
     app_tail = app[app_start:]
-    pos = app_tail.rfind("\\n  return (")
-    if pos < 0:
-        pos = app_tail.rfind("\\n  return <")
-    print("\\n===== APP ROOT RETURN JSX =====\\n")
-    print(app_tail[pos:pos + 28000] if pos >= 0 else app_tail[-28000:])
+    pos = app_tail.rfind("return")
+    print("\\n===== APP ROOT RENDER TAIL =====\\n")
+    print(app_tail[max(0, pos - 500):pos + 18000] if pos >= 0 else app_tail[-18000:])
