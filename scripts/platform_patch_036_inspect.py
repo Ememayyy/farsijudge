@@ -30,13 +30,12 @@ for term in terms:
         print(app[start:end].replace("\\n", "\\n"))
         print("---")
 
-# Temporary audit: print the actual app-shell JSX so navigation can be grouped without removing actions.
+# Temporary audit: print the root JSX by using a literal search to avoid regex escaping.
 app_start = app.find("export default function App()")
 if app_start >= 0:
     app_tail = app[app_start:]
-    import re as _re
-    returns = list(_re.finditer(r"\\n\\s*return\\s*(?:\\(|<)", app_tail))
-    if returns:
-        pos = returns[-1].start()
-        print("\\n===== APP ROOT RETURN JSX =====\\n")
-        print(app_tail[pos:pos + 18000])
+    pos = app_tail.rfind("\\n  return (")
+    if pos < 0:
+        pos = app_tail.rfind("\\n  return <")
+    print("\\n===== APP ROOT RETURN JSX =====\\n")
+    print(app_tail[pos:pos + 28000] if pos >= 0 else app_tail[-28000:])
