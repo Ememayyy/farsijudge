@@ -12,7 +12,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
+  group: code-axe-pages-release
   cancel-in-progress: false
 
 jobs:
