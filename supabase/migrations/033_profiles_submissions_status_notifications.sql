@@ -221,7 +221,7 @@ begin
     raise exception 'فایل باید نام معتبر و حجم حداکثر ۱۰ مگابایت داشته باشد.';
   end if;
   if (pg_catalog.split_part(p_storage_path, '/', 1) <> v_uid::text)
-     or p_storage_path ~ '(^|/)\\.\\.(/|$)' or p_storage_path like '%//%' then
+     or p_storage_path ~ '(^|/)\.\.(/|$)' or p_storage_path like '%//%' then
     raise exception 'مسیر فایل متعلق به حساب شما نیست.';
   end if;
 
