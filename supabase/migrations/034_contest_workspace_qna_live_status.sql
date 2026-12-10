@@ -346,7 +346,7 @@ begin
       coalesce(sum(case when a.answer = k.correct_answer then q.points else 0 end), 0) as score,
       coalesce(sum(q.points), 0) as max_score,
       count(*) filter (where a.answer is not null and a.answer = k.correct_answer)::integer as correct_count,
-      count(*) filter (where a.answer is not null and k.correct_answer is not null and a.answer <> k.correct_answer)::integer as wrong_count,
+      max(coalesce(attempt_stats.wrong_count, 0))::integer as wrong_count,
       count(*)::integer as question_count,
       (p.team_id is not null) as is_team
     from participants p
@@ -357,6 +357,13 @@ begin
         or (p.team_id is not null and a.team_id = p.team_id))
     left join public.exam_answer_keys k
       on k.exam_id = p_exam_id and k.question_number = q.question_number
+    left join lateral (
+      select count(*) filter (where s.verdict = 'wrong_answer')::integer as wrong_count
+      from public.exam_submissions s
+      where s.exam_id = p_exam_id
+        and ((p.team_id is null and s.team_id is null and s.user_id = p.user_id)
+          or (p.team_id is not null and s.team_id = p.team_id))
+    ) attempt_stats on true
     left join public.profiles pr on pr.id = p.user_id
     left join public.teams t on t.id = p.team_id
     where q.exam_id = p_exam_id
