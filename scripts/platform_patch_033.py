@@ -52,5 +52,3 @@ if marker not in css:
     css_path.write_text(css.rstrip() + "\n" + styles, encoding="utf-8")
 print("Code Axe clean homepage pass applied.")
 
-if __name__ == "__main__":
-    main()
