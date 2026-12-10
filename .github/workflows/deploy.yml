@@ -176,10 +176,13 @@ jobs:
           base64 -d scripts/platform_patch_031.py.gz.b64 | gzip -dc > farsijudge/scripts/platform_patch_031.py
           (cd farsijudge && python3 scripts/platform_patch_031.py)
           cp supabase/migrations/031_contest_question_bank_archive.sql farsijudge/supabase/migrations/031_contest_question_bank_archive.sql
+          cp supabase/migrations/032_contest_archive_and_answer_mode_fix.sql farsijudge/supabase/migrations/032_contest_archive_and_answer_mode_fix.sql
           cp scripts/platform_patch_032.py farsijudge/scripts/platform_patch_032.py
           (cd farsijudge && python3 scripts/platform_patch_032.py)
           cp scripts/platform_patch_033.py farsijudge/scripts/platform_patch_033.py
           (cd farsijudge && python3 scripts/platform_patch_033.py)
+          cp scripts/platform_patch_034.py farsijudge/scripts/platform_patch_034.py
+          (cd farsijudge && python3 scripts/platform_patch_034.py)
       - name: Install dependencies
         working-directory: ./farsijudge
         run: npm install --no-audit --no-fund
