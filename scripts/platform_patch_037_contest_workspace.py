@@ -361,36 +361,47 @@ else:
     raise SystemExit("BlogNavigation component not found for admin grouping.")
 
 # Group the app-shell sidebar as well; all existing destinations remain reachable.
-side_start = app.find('<nav className="side-nav" onClick={() => setSidebarOpen(false)}>')
+side_start = app.find('<nav className="side-nav" aria-label="بخش‌های سامانه" onClick={() => setSidebarOpen(false)}>')
 side_end = app.find('</nav>', side_start) + len('</nav>') if side_start >= 0 else -1
 if side_start >= 0 and side_end > side_start:
     existing_side = app[side_start:side_end]
     if "nav-group-management" not in existing_side:
-        compact_side = r'''<nav className="side-nav" onClick={() => setSidebarOpen(false)}>
+        compact_side = r'''<nav className="side-nav" aria-label="بخش‌های سامانه" onClick={() => setSidebarOpen(false)}>
         <button className={page === 'home' ? 'nav-item selected' : 'nav-item'} onClick={() => setPage('home')}><BookOpen size={18} />خانه</button>
         <button className={page === 'dashboard' ? 'nav-item selected' : 'nav-item'} onClick={() => setPage('dashboard')}><LayoutDashboard size={18} />داشبورد</button>
         <button className={page === 'contests' || page === 'exam' || page === 'registration' || page === 'participants' || page === 'leaderboard' || page === 'public-questions' ? 'nav-item selected' : 'nav-item'} onClick={() => setPage('contests')}><Trophy size={18} />مسابقات</button>
+        <button className={page === 'problems' || page === 'problem-detail' || page === 'problem-editor' ? 'nav-item selected' : 'nav-item'} onClick={() => setPage('problems')}><BookOpen size={18} />بانک مسائل</button>
         <button className={page === 'posts' || page === 'blog-post' || page === 'blog-admin' ? 'nav-item selected' : 'nav-item'} onClick={() => setPage('posts')}><FileText size={18} />مطالب</button>
-        {isLoggedIn && <details className="nav-group nav-group-account" open={['team','profile','submissions','notifications'].includes(page)}>
-          <summary className="nav-item" onClick={event => event.stopPropagation()}><UserRound size={18}/>حساب کاربری<ChevronDown size={14}/></summary>
+        <details className="nav-group nav-group-account" open={['team','notifications','profile','profile-edit','submissions','submission-detail'].includes(page)}>
+          <summary className="nav-item" onClick={event => event.stopPropagation()}><UserRound size={18}/>حساب کاربری<span className="nav-caret">⌄</span></summary>
           <div className="nav-submenu">
             <button className={page === 'team' ? 'nav-item selected' : 'nav-item'} onClick={() => setPage('team')}><Users size={17}/>تیم و دعوت‌ها{teamInvitations.length > 0 && <span className='team-notification-badge'>{fa(teamInvitations.length)}</span>}</button>
+            {isLoggedIn && <button className={page === 'notifications' ? 'nav-item selected' : 'nav-item'} onClick={() => setPage('notifications')}><Bell size={17}/>اعلان‌ها{unreadNotificationCount > 0 && <span className='team-notification-badge'>{fa(unreadNotificationCount)}</span>}</button>}
             <button className={page === 'profile' || page === 'profile-edit' ? 'nav-item selected' : 'nav-item'} onClick={() => setPage('profile')}><UserRound size={17}/>پروفایل</button>
-            <button className={page === 'submissions' || page === 'submission-detail' ? 'nav-item selected' : 'nav-item'} onClick={() => setPage('submissions')}><ListChecks size={17}/>ارسال‌های من</button>
-            <button className={page === 'notifications' ? 'nav-item selected' : 'nav-item'} onClick={() => setPage('notifications')}><Bell size={17}/>اعلان‌ها</button>
+            <button className={page === 'submissions' || page === 'submission-detail' ? 'nav-item selected' : 'nav-item'} onClick={() => setPage('submissions')}><FileText size={17}/>ارسال‌های من</button>
           </div>
-        </details>}
+        </details>
         {(canManageContests || isAdmin) && <details className="nav-group nav-group-management" open={['admin','problem-reviews','users','moderation'].includes(page)}>
-          <summary className="nav-item" onClick={event => event.stopPropagation()}><ShieldCheck size={18}/>مدیریت<ChevronDown size={14}/></summary>
+          <summary className="nav-item" onClick={event => event.stopPropagation()}><ShieldCheck size={18}/>مدیریت<span className="nav-caret">⌄</span></summary>
           <div className="nav-submenu">
+            {canManageContests && <button className={page === 'problem-reviews' ? 'nav-item selected' : 'nav-item'} onClick={() => setPage('problem-reviews')}><CheckCircle2 size={17}/>بررسی پاسخ‌ها</button>}
             {canManageContests && <button className={page === 'admin' ? 'nav-item selected' : 'nav-item'} onClick={() => setPage('admin')}><ShieldCheck size={17}/>{isAdmin ? 'مدیریت مسابقه‌ها' : 'طراحی مسابقه'}</button>}
-            {canManageContests && <button className={page === 'problem-reviews' ? 'nav-item selected' : 'nav-item'} onClick={() => setPage('problem-reviews')}><ListChecks size={17}/>بررسی پاسخ‌ها</button>}
             {isAdmin && <button className={page === 'users' ? 'nav-item selected' : 'nav-item'} onClick={() => setPage('users')}><Users size={17}/>مدیریت کاربران</button>}
-            {isAdmin && <button className={page === 'moderation' ? 'nav-item selected' : 'nav-item'} onClick={() => setPage('moderation')}><ShieldCheck size={17}/>گزارش‌ها و نظارت</button>}
+            {isAdmin && <button className={page === 'moderation' ? 'nav-item selected' : 'nav-item'} onClick={() => setPage('moderation')}><ShieldAlert size={17}/>گزارش‌ها و نظارت</button>}
           </div>
         </details>}
       </nav>'''
         app = app[:side_start] + compact_side + app[side_end:]
+
+# Remove the always-visible user/content search box from the app header; search pages/RPCs remain intact.
+search_start = app.find('<GlobalSearchBox onOpen={async (item) => {')
+if search_start >= 0:
+    search_end = app.find('        }} />', search_start)
+    if search_end < 0:
+        raise SystemExit("GlobalSearchBox closing anchor not found.")
+    app = app[:search_start] + app[search_end + len('        }} />'):]
+elif "GlobalSearchBox onOpen" in app:
+    raise SystemExit("Global search header was found but its safe removal boundary changed.")
 
 # Clarification notifications should return to contests instead of the blog feed.
 app = app.replace(
@@ -415,6 +426,9 @@ css_add = r"""
 .fj-global-management.mobile .fj-global-management-items{position:static;min-width:0;margin:4px 9px 7px;padding:5px;border:0;border-inline-start:2px solid var(--line);border-radius:0;background:transparent;box-shadow:none}
 .fj-global-management.mobile .fj-global-mobile-link{width:100%;justify-content:flex-start;padding-inline:13px}
 .oj-app-shell .sidebar .side-nav .nav-group{position:relative;display:inline-flex;align-items:center}
+.oj-app-shell .sidebar .side-nav .nav-group>summary{min-height:43px;padding:0 13px;border:1px solid transparent;border-radius:11px;font-size:11px;font-weight:850}
+.oj-app-shell .sidebar .side-nav .nav-group[open]>summary{color:var(--text);background:color-mix(in srgb,var(--oj-accent,#9273ee) 13%,var(--panel));border-color:color-mix(in srgb,var(--oj-accent,#9273ee) 27%,var(--line))}
+.oj-app-shell .sidebar .side-nav .nav-caret{margin-inline-start:4px;opacity:.65}
 .oj-app-shell .sidebar .side-nav .nav-group>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
 .oj-app-shell .sidebar .side-nav .nav-group>summary::-webkit-details-marker{display:none}
 .oj-app-shell .sidebar .side-nav .nav-submenu{position:absolute;z-index:180;top:calc(100% + 8px);inset-inline-end:0;min-width:190px;padding:7px;border:1px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:0 14px 34px rgba(0,0,0,.14);display:grid;gap:4px}
@@ -422,6 +436,8 @@ css_add = r"""
 @media(max-width:760px){
  .oj-app-shell .sidebar .side-nav .nav-group{display:block;width:100%}
  .oj-app-shell .sidebar .side-nav .nav-group>summary{width:100%;justify-content:flex-start}
+ .oj-app-shell .sidebar .side-nav .nav-group>summary{min-height:44px;padding:0 12px}
+ .oj-app-shell .sidebar .side-nav .nav-group[open] .nav-submenu{display:grid}
  .oj-app-shell .sidebar .side-nav .nav-submenu{position:static;min-width:0;margin:4px 10px 8px;padding:5px;border:0;border-inline-start:2px solid var(--line);border-radius:0;background:transparent;box-shadow:none}
 }
 .fj-ops-workspace{display:grid;gap:16px;min-width:0}
