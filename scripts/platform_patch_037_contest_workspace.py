@@ -317,7 +317,8 @@ css_add = r"""
 .fj-ops-section-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 .fj-ops-section-head h2{margin:4px 0;font-size:15px}
 .fj-ops-live-indicator i{width:7px;height:7px;border-radius:50%;background:#1aa776;box-shadow:0 0 0 4px rgba(26,167,118,.12)}
-.fj-ops-table-wrap{width:100%;overflow-x:auto;overscroll-behavior-x:contain}\n.fj-ops-manual-table{min-width:850px}
+.fj-ops-table-wrap{width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+.fj-ops-manual-table{min-width:850px}
 .fj-ops-manual-table th:nth-child(1){width:160px}
 .fj-ops-manual-table th:nth-child(2){width:150px}
 .fj-ops-manual-table th:nth-child(3){width:190px}
