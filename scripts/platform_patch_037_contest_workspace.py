@@ -1,0 +1,326 @@
+#!/usr/bin/env python3
+"""Contest operations workspace, participant clarifications, live scoreboard and mobile polish."""
+from pathlib import Path
+
+root = Path(__file__).resolve().parents[1]
+app_path = root / "src" / "App.tsx"
+css_path = root / "src" / "style.css"
+app = app_path.read_text(encoding="utf-8")
+css = css_path.read_text(encoding="utf-8")
+
+marker = "/* CODE AXE CONTEST OPERATIONS WORKSPACE V1 */"
+components = r'''
+type ContestClarificationRow = {
+  id: string
+  username?: string
+  display_name?: string
+  question_number: number | null
+  message: string
+  answer: string | null
+  answered_at: string | null
+  created_at: string
+}
+
+type ContestStandingRow = {
+  rank: number
+  display_name: string
+  team_name: string | null
+  score: number
+  max_score: number
+  correct_count: number
+  wrong_count: number
+  question_count: number
+  is_team: boolean
+}
+
+function ContestClarificationManager({ examId }: { examId: string }) {
+  const [rows, setRows] = useState<ContestClarificationRow[]>([])
+  const [drafts, setDrafts] = useState<Record<string, string>>({})
+  const [busyId, setBusyId] = useState('')
+  const [busy, setBusy] = useState(true)
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const load = async () => {
+    if (!supabase) { setBusy(false); setError('اتصال پایگاه داده در دسترس نیست.'); return }
+    const { data, error: loadError } = await supabase.rpc('get_exam_clarifications_for_manager', { p_exam_id: examId })
+    if (loadError) setError(loadError.message)
+    else { setRows((data || []) as ContestClarificationRow[]); setError('') }
+    setBusy(false)
+  }
+  useEffect(() => {
+    let alive = true
+    const refresh = async () => {
+      if (!supabase) { if (alive) { setBusy(false); setError('اتصال پایگاه داده در دسترس نیست.') }; return }
+      const { data, error: loadError } = await supabase.rpc('get_exam_clarifications_for_manager', { p_exam_id: examId })
+      if (!alive) return
+      if (loadError) setError(loadError.message)
+      else { setRows((data || []) as ContestClarificationRow[]); setError('') }
+      setBusy(false)
+    }
+    void refresh()
+    const timer = window.setInterval(() => { void refresh() }, 12000)
+    return () => { alive = false; window.clearInterval(timer) }
+  }, [examId])
+  const answer = async (id: string) => {
+    const value = (drafts[id] || '').trim()
+    if (!value) { setNotice('پاسخ را بنویسید.'); return }
+    if (!supabase) return
+    setBusyId(id); setNotice('')
+    const { error: saveError } = await supabase.rpc('answer_exam_clarification', { p_clarification_id: id, p_answer: value })
+    setBusyId('')
+    if (saveError) { setNotice(saveError.message); return }
+    setDrafts(current => ({ ...current, [id]: '' }))
+    setNotice('پاسخ ثبت شد و برای شرکت‌کننده اعلان فرستاده شد.')
+    await load()
+  }
+  const unanswered = rows.filter(row => !row.answer).length
+  return <section className="fj-ops-panel fj-ops-clarifications" aria-label="پرسش‌های شرکت‌کنندگان">
+    <header className="fj-ops-section-head">
+      <div><span className="eyebrow">PARTICIPANT QUESTIONS</span><h2>پرسش‌های شرکت‌کنندگان</h2><p>پیام‌ها فقط برای طراحان و مدیران مجاز این مسابقه نمایش داده می‌شوند.</p></div>
+      <span className="private-chip">{fa(unanswered)} پاسخ‌داده‌نشده</span>
+    </header>
+    {notice && <div className="notice info">{notice}</div>}
+    {busy ? <div className="mini-empty">در حال دریافت پرسش‌ها...</div> : error ? <div className="notice error">{error}</div> : rows.length === 0 ? <div className="mini-empty">هنوز پرسشی ثبت نشده است.</div> :
+      <div className="fj-ops-clarification-list">
+        {rows.map(row => <article className="fj-ops-clarification-card" key={row.id}>
+          <div className="fj-ops-clarification-meta">
+            <b>{row.display_name || row.username || 'شرکت‌کننده'}</b>
+            {row.username && <small dir="ltr">@{row.username}</small>}
+            <span>{row.question_number === null ? 'سؤال کلی مسابقه' : 'سؤال ' + fa(row.question_number)}</span>
+            <time dir="ltr">{new Date(row.created_at).toLocaleString('fa-IR')}</time>
+          </div>
+          <p className="fj-ops-clarification-message">{row.message}</p>
+          {row.answer ? <div className="fj-ops-clarification-answer"><b>پاسخ شما</b><p>{row.answer}</p><time>{row.answered_at ? new Date(row.answered_at).toLocaleString('fa-IR') : ''}</time></div> :
+            <div className="fj-ops-reply">
+              <textarea rows={2} value={drafts[row.id] || ''} onChange={event => setDrafts(current => ({ ...current, [row.id]: event.target.value }))} placeholder="پاسخ خود را بنویسید..." maxLength={2000}/>
+              <button className="button primary small" type="button" disabled={busyId === row.id || !(drafts[row.id] || '').trim()} onClick={() => void answer(row.id)}>{busyId === row.id ? 'در حال ثبت...' : 'ارسال پاسخ'}</button>
+            </div>}
+        </article>)}
+      </div>}
+  </section>
+}
+
+function ContestClarificationParticipant({ examId, questions }: { examId: string; questions: { question_number: number }[] }) {
+  const [rows, setRows] = useState<ContestClarificationRow[]>([])
+  const [question, setQuestion] = useState('general')
+  const [message, setMessage] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [notice, setNotice] = useState('')
+  const [error, setError] = useState('')
+  useEffect(() => {
+    let alive = true
+    const load = async () => {
+      if (!supabase) return
+      const { data, error: loadError } = await supabase.rpc('get_my_exam_clarifications', { p_exam_id: examId })
+      if (!alive) return
+      if (loadError) setError(loadError.message)
+      else { setRows((data || []) as ContestClarificationRow[]); setError('') }
+    }
+    void load()
+    const timer = window.setInterval(() => { void load() }, 15000)
+    return () => { alive = false; window.clearInterval(timer) }
+  }, [examId])
+  const submit = async () => {
+    const text = message.trim()
+    if (text.length < 3) { setNotice('متن پرسش باید حداقل ۳ نویسه باشد.'); return }
+    if (!supabase) return
+    setBusy(true); setNotice(''); setError('')
+    const { error: sendError } = await supabase.rpc('ask_exam_clarification', {
+      p_exam_id: examId,
+      p_question_number: question === 'general' ? null : Number(question),
+      p_message: text
+    })
+    setBusy(false)
+    if (sendError) { setError(sendError.message); return }
+    setMessage('')
+    setNotice('پرسش شما برای طراح و مدیر مسابقه فرستاده شد.')
+    const { data } = await supabase.rpc('get_my_exam_clarifications', { p_exam_id: examId })
+    setRows((data || []) as ContestClarificationRow[])
+  }
+  return <section className="fj-ops-panel fj-ops-ask" aria-label="پرسیدن سؤال از طراح">
+    <header className="fj-ops-section-head"><div><span className="eyebrow">ASK THE ORGANIZERS</span><h2>پرسیدن سؤال از طراح</h2><p>می‌توانید دربارهٔ یک سؤال مشخص یا دربارهٔ کل مسابقه سؤال بپرسید.</p></div></header>
+    <div className="fj-ops-ask-form">
+      <label className="field-label">موضوع پرسش
+        <select value={question} onChange={event => setQuestion(event.target.value)}>
+          <option value="general">سؤال کلی دربارهٔ مسابقه</option>
+          {questions.map(item => <option value={String(item.question_number)} key={item.question_number}>سؤال {fa(item.question_number)}</option>)}
+        </select>
+      </label>
+      <label className="field-label">متن پرسش
+        <textarea rows={3} maxLength={2000} value={message} onChange={event => setMessage(event.target.value)} placeholder="پرسش خود را واضح و کوتاه بنویسید..."/>
+      </label>
+      <div className="fj-ops-ask-actions"><small>{fa(message.length)} / ۲۰۰۰</small><button type="button" className="button primary" onClick={() => void submit()} disabled={busy || message.trim().length < 3}>{busy ? 'در حال ارسال...' : 'ارسال پرسش'}</button></div>
+    </div>
+    {notice && <div className="notice success">{notice}</div>}
+    {error && <div className="notice error">{error}</div>}
+    <div className="fj-ops-my-questions">
+      <div className="fj-ops-my-questions-title"><b>پرسش‌های من</b><span>{fa(rows.length)} مورد</span></div>
+      {rows.length === 0 ? <p className="mini-empty">هنوز پرسشی ارسال نکرده‌اید.</p> : rows.map(row => <article className="fj-ops-my-question" key={row.id}>
+        <div className="fj-ops-clarification-meta"><b>{row.question_number === null ? 'سؤال کلی مسابقه' : 'سؤال ' + fa(row.question_number)}</b><time>{new Date(row.created_at).toLocaleString('fa-IR')}</time></div>
+        <p>{row.message}</p>
+        {row.answer ? <div className="fj-ops-clarification-answer"><b>پاسخ طراح</b><p>{row.answer}</p></div> : <span className="fj-ops-pending">در انتظار پاسخ طراح</span>}
+      </article>)}
+    </div>
+  </section>
+}
+
+function LiveExamLeaderboard({ examId, compact = false }: { examId: string; compact?: boolean }) {
+  const [rows, setRows] = useState<ContestStandingRow[]>([])
+  const [busy, setBusy] = useState(true)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    let alive = true
+    const load = async () => {
+      if (!supabase) { if (alive) { setBusy(false); setError('اتصال پایگاه داده در دسترس نیست.') }; return }
+      const { data, error: loadError } = await supabase.rpc('get_live_exam_leaderboard', { p_exam_id: examId })
+      if (!alive) return
+      if (loadError) setError(loadError.message)
+      else { setRows((data || []) as ContestStandingRow[]); setError('') }
+      setBusy(false)
+    }
+    void load()
+    const timer = window.setInterval(() => { void load() }, 12000)
+    return () => { alive = false; window.clearInterval(timer) }
+  }, [examId])
+  return <section className={'fj-ops-panel fj-ops-standings' + (compact ? ' compact' : '')}>
+    <header className="fj-ops-section-head"><div><span className="eyebrow">LIVE STANDINGS</span><h2>جدول امتیازات زنده</h2><p>جدول هر ۱۲ ثانیه به‌روزرسانی می‌شود.</p></div><span className="fj-ops-live-indicator"><i/>زنده</span></header>
+    {busy ? <div className="mini-empty">در حال دریافت جدول...</div> : error ? <div className="notice error">{error}</div> : rows.length === 0 ? <div className="mini-empty">هنوز شرکت‌کننده‌ای در جدول نیست.</div> :
+      <div className="fj-ops-table-wrap"><table className="fj-ops-table fj-ops-standings-table"><thead><tr><th>رتبه</th><th>شرکت‌کننده</th><th>امتیاز</th><th>Accepted</th><th>Wrong Answer</th><th>نوع</th></tr></thead><tbody>
+        {rows.map(row => <tr key={String(row.rank) + ':' + row.display_name}><td><b className="fj-ops-rank">{fa(row.rank)}</b></td><td><b>{row.display_name}</b>{row.team_name && <small>{row.team_name}</small>}</td><td dir="ltr"><b>{fa(row.score)}</b><small> / {fa(row.max_score)}</small></td><td><span className="fj-ops-accepted-count">{fa(row.correct_count)}</span></td><td>{fa(row.wrong_count)}</td><td>{row.is_team ? 'تیمی' : 'انفرادی'}</td></tr>)}
+      </tbody></table></div>}
+  </section>
+}
+
+function ContestOperationsWorkspace({ exam, onSave }: { exam: Exam; onSave: (values: AdminControlValues) => Promise<void> }) {
+  const [tab, setTab] = useState<'submissions' | 'clarifications' | 'standings' | 'controls'>('submissions')
+  const tabs: { id: typeof tab; label: string; icon: React.ReactNode }[] = [
+    { id: 'submissions', label: 'آخرین ارسال‌ها', icon: <ListChecks size={16}/> },
+    { id: 'clarifications', label: 'پرسش‌ها', icon: <MessageCircle size={16}/> },
+    ...(exam.answer_mode === 'submission' ? [{ id: 'standings' as const, label: 'جدول زنده', icon: <Trophy size={16}/> }] : []),
+    { id: 'controls', label: 'کنترل مسابقه', icon: <Settings2 size={16}/> }
+  ]
+  return <div className="fj-ops-workspace">
+    <header className="fj-ops-workspace-header"><div><span className="eyebrow">CONTEST CONTROL ROOM</span><h2>{exam.title}</h2><p>پنل خصوصی طراح و مدیر برای پیگیری مسابقه و پاسخ‌گویی به شرکت‌کنندگان.</p></div><span className="fj-ops-secure"><ShieldCheck size={15}/>پنل خصوصی</span></header>
+    <nav className="fj-ops-tabs" aria-label="بخش‌های مدیریت مسابقه">
+      {tabs.map(item => <button type="button" key={item.id} className={tab === item.id ? 'active' : ''} onClick={() => setTab(item.id)}>{item.icon}<span>{item.label}</span></button>)}
+    </nav>
+    {tab === 'submissions' && <ManagerSubmissionTable examId={exam.id}/>}
+    {tab === 'clarifications' && <ContestClarificationManager examId={exam.id}/>}
+    {tab === 'standings' && (exam.answer_mode === 'submission' ? <LiveExamLeaderboard examId={exam.id}/> : <div className="mini-empty">جدول زنده فقط برای مسابقه‌های با قالب «ارسالی» فعال است.</div>)}
+    {tab === 'controls' && <LiveControlPanel exams={[exam]} onSave={onSave}/>}
+  </div>
+}
+
+'''
+if marker not in css:
+    anchor = "function ProfilePage("
+    if anchor not in app:
+        raise SystemExit("ProfilePage insertion anchor not found.")
+    app = app.replace(anchor, components + "\n" + anchor, 1)
+
+# Replace the existing two-widget live view with a focused contest control room.
+old_live = "{liveExam ? <><LiveControlPanel exams={[liveExam]} onSave={onSaveControls}/><ManagerSubmissionTable examId={liveExam.id}/></> : <div className=\"mini-empty\">آزمون انتخاب‌شده پیدا نشد.</div>}"
+new_live = "{liveExam ? <ContestOperationsWorkspace exam={liveExam} onSave={onSaveControls}/> : <div className=\"mini-empty\">آزمون انتخاب‌شده پیدا نشد.</div>}"
+if old_live in app:
+    app = app.replace(old_live, new_live, 1)
+elif "ContestOperationsWorkspace exam={liveExam}" not in app:
+    raise SystemExit("Existing manager live-workspace render anchor not found.")
+
+# Update the entry action's copy without removing the original capability.
+app = app.replace("}}>مدیریت زنده</button>", "}}>ورود به پنل مسابقه</button>", 1)
+
+# Participant Q&A and a live standings view are available while the contest is active.
+workspace_call = "<ExamQuestionWorkspace questions={questions} answers={answers} saving={saving} onAnswer={onAnswer} answerMode={exam.answer_mode || 'short_answer'} />"
+participant_tools = """<ExamQuestionWorkspace questions={questions} answers={answers} saving={saving} onAnswer={onAnswer} answerMode={exam.answer_mode || 'short_answer'} />
+    {status === 'active' && <section className="fj-exam-ops-tools">
+      <ContestClarificationParticipant examId={exam.id} questions={questions}/>
+      {exam.answer_mode === 'submission' && <LiveExamLeaderboard examId={exam.id} compact />}
+    </section>}"""
+if workspace_call in app and "ContestClarificationParticipant examId={exam.id}" not in app:
+    app = app.replace(workspace_call, participant_tools, 1)
+elif "ContestClarificationParticipant examId={exam.id}" not in app:
+    raise SystemExit("Participant workspace insertion anchor not found.")
+
+# Keep the global search function and RPC intact for future use, but remove its always-visible header.
+css_add = r"""
+/* CODE AXE CONTEST OPERATIONS WORKSPACE V1 */
+/* The always-visible people/content search is intentionally removed from the global header. */
+.fj-global-search{display:none!important}
+.fj-ops-workspace{display:grid;gap:16px;min-width:0}
+.fj-ops-workspace-header{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:18px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
+.fj-ops-workspace-header h2{margin:4px 0;font-size:20px}
+.fj-ops-workspace-header p,.fj-ops-section-head p{margin:0;color:var(--muted);font-size:10px;line-height:1.8}
+.fj-ops-secure,.fj-ops-live-indicator{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;padding:7px 10px;border-radius:99px;background:color-mix(in srgb,var(--accent) 10%,var(--panel));color:var(--accent);font-size:10px;font-weight:850}
+.fj-ops-tabs{display:flex;gap:7px;overflow-x:auto;padding:4px 1px 8px;scrollbar-width:thin}
+.fj-ops-tabs button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:0 13px;border:1px solid var(--line);border-radius:11px;background:var(--panel);color:var(--muted);white-space:nowrap;font-size:11px;font-weight:800;cursor:pointer}
+.fj-ops-tabs button.active{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--panel));color:var(--accent)}
+.fj-ops-panel{display:grid;gap:14px;min-width:0;padding:16px;border:1px solid var(--line);border-radius:15px;background:var(--panel)}
+.fj-ops-section-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.fj-ops-section-head h2{margin:4px 0;font-size:15px}
+.fj-ops-live-indicator i{width:7px;height:7px;border-radius:50%;background:#1aa776;box-shadow:0 0 0 4px rgba(26,167,118,.12)}
+.fj-ops-table-wrap{width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+.fj-ops-table{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed}
+.fj-ops-table th,.fj-ops-table td{padding:11px 12px;border-bottom:1px solid var(--line);text-align:right;vertical-align:middle;font-size:11px}
+.fj-ops-table th{color:var(--muted);font-size:10px;font-weight:850}
+.fj-ops-table td b,.fj-ops-table td small{display:block}
+.fj-ops-table td small{margin-top:3px;color:var(--muted);font-size:9px}
+.fj-ops-table th:nth-child(1){width:62px}
+.fj-ops-table th:nth-child(2){width:34%}
+.fj-ops-table th:nth-child(3){width:100px}
+.fj-ops-table th:nth-child(4),.fj-ops-table th:nth-child(5){width:110px}
+.fj-ops-table th:nth-child(6){width:90px}
+.fj-ops-rank{display:inline-grid;place-items:center;min-width:27px;min-height:27px;border-radius:8px;background:var(--panel-2)}
+.fj-ops-accepted-count{color:#15966c;font-weight:900}
+.fj-ops-clarification-list,.fj-ops-my-questions{display:grid;gap:10px}
+.fj-ops-clarification-card,.fj-ops-my-question{display:grid;gap:11px;padding:13px;border:1px solid var(--line);border-radius:12px;background:var(--panel-2)}
+.fj-ops-clarification-meta{display:flex;align-items:center;flex-wrap:wrap;gap:7px;font-size:10px}
+.fj-ops-clarification-meta small,.fj-ops-clarification-meta time{color:var(--muted);font-size:9px}
+.fj-ops-clarification-meta time{margin-inline-start:auto}
+.fj-ops-clarification-meta span{padding:4px 7px;border-radius:7px;background:color-mix(in srgb,var(--accent) 10%,var(--panel));color:var(--accent)}
+.fj-ops-clarification-message,.fj-ops-clarification-answer p,.fj-ops-my-question>p{margin:0;font-size:12px;line-height:1.9;white-space:pre-wrap}
+.fj-ops-reply{display:flex;align-items:flex-end;gap:9px}
+.fj-ops-reply textarea{flex:1;min-width:0;resize:vertical}
+.fj-ops-clarification-answer{display:grid;gap:5px;padding:10px 12px;border-inline-start:3px solid var(--accent);border-radius:8px;background:color-mix(in srgb,var(--accent) 7%,var(--panel))}
+.fj-ops-clarification-answer b,.fj-ops-clarification-answer time{font-size:10px;color:var(--muted)}
+.fj-ops-clarification-answer time{justify-self:end}
+.fj-ops-ask-form{display:grid;gap:12px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--panel-2)}
+.fj-ops-ask-form textarea{resize:vertical}
+.fj-ops-ask-actions{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.fj-ops-ask-actions small,.fj-ops-my-questions-title span,.fj-ops-pending{color:var(--muted);font-size:10px}
+.fj-ops-my-questions-title{display:flex;justify-content:space-between;align-items:center}
+.fj-ops-pending{width:max-content;padding:5px 8px;border-radius:7px;background:var(--panel)}
+.fj-exam-ops-tools{display:grid;gap:14px;margin-top:24px}
+.fj-ops-standings.compact{padding:13px}
+.fj-ops-standings.compact .fj-ops-section-head h2{font-size:13px}
+.fj-ops-clarification-answer,.fj-ops-clarification-message{overflow-wrap:anywhere}
+.fj-submissions-table-wrap{overflow-x:auto;overscroll-behavior-x:contain}
+.fj-submissions-table{width:100%;min-width:700px;table-layout:fixed;border-collapse:collapse}
+.fj-submissions-table th,.fj-submissions-table td{vertical-align:middle;white-space:nowrap}
+.fj-submissions-table th:nth-child(1){width:80px}
+.fj-submissions-table th:nth-child(2){width:190px}
+.fj-submissions-table th:nth-child(3){width:80px}
+.fj-submissions-table th:nth-child(4){width:100px}
+.fj-submissions-table th:nth-child(5){width:120px}
+.fj-submissions-table th:nth-child(6){width:170px}
+@media(max-width:700px){
+  .fj-ops-workspace-header{padding:13px;flex-direction:column}
+  .fj-ops-workspace-header h2{font-size:17px}
+  .fj-ops-secure{align-self:flex-start}
+  .fj-ops-tabs{margin-inline:-3px}
+  .fj-ops-tabs button{min-height:40px;padding:0 11px;font-size:10px}
+  .fj-ops-panel{padding:12px;border-radius:12px}
+  .fj-ops-section-head{align-items:center}
+  .fj-ops-section-head h2{font-size:13px}
+  .fj-ops-section-head p{max-width:260px}
+  .fj-ops-reply{align-items:stretch;flex-direction:column}
+  .fj-ops-reply .button{align-self:flex-start}
+  .fj-ops-clarification-meta time{width:100%;margin-inline-start:0}
+  .fj-ops-table{min-width:680px}
+  .fj-exam-ops-tools{gap:10px;margin-top:16px}
+}
+"""
+if marker not in css:
+    css = css.rstrip() + "\n" + css_add
+app_path.write_text(app, encoding="utf-8")
+css_path.write_text(css, encoding="utf-8")
+print("Code Axe contest operations workspace, Q&A and live standings applied.")
