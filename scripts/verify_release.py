@@ -185,12 +185,14 @@ for js_path in js_files:
 if APP.is_file():
     app = APP.read_text(encoding="utf-8")
     for new_ui_contract in (
-        "function GlobalSearchBox(",
         "function ProblemManualReviewPage(",
         "function ContentReportButton(",
         "function NotificationsPage(",
         "function ModerationPage(",
-        "supabase.rpc('global_search'",
+        "function ContestOperationsWorkspace(",
+        "function ContestClarificationManager(",
+        "function ContestClarificationParticipant(",
+        "function LiveExamLeaderboard(",
     ):
         check(new_ui_contract in app, f"New problem/community/search UI contract is missing: {new_ui_contract}")
     check(not has_legacy_purple_colors(app), "Legacy purple color values remain in the application markup.")
@@ -283,8 +285,10 @@ if APP.is_file():
           "Home and contest directory must be separate, addressable sections.")
     check("function BlogVoteControls(" in app and "vote_blog_post" in app and "upvotes" in app and "downvotes" in app and "my_vote" in app,
           "The مطالب section must include upvote/downvote controls and vote totals.")
-    check("function BlogNavigation(" in app and "مطالب" in app and "داشبورد" not in app and "مسابقات" in app,
-          "The persistent unified navigation must expose all destinations.")
+    check('className="side-nav"' in app and "nav-group-management" in app and "nav-group-account" in app
+          and "مطالب" in app and "مسابقات" in app and "مدیریت کاربران" in app
+          and "داشبورد" not in app,
+          "The grouped persistent navigation must expose all destinations without a dashboard or global search item.")
     check("parts[0] === 'dashboard'" in app and "return '/contests'" in app and "return '/dashboard'" not in app
           and "parts[0] === 'posts'" in app and "return '/posts'" in app,
           "Legacy Dashboard URLs must redirect to مسابقات and مطالب must keep its own route.")
@@ -322,6 +326,8 @@ if APP.is_file():
     contest_directory = app.split("function PublicContestDirectory(", 1)[1].split("\nfunction WelcomePage(", 1)[0] if "function PublicContestDirectory(" in app else ""
     check("در حال برگزاری" in contest_directory and "مسابقه‌های آینده" in contest_directory and "مسابقه‌های برگزارشده" in contest_directory and "oj-filter-tabs" not in contest_directory,
           "Contest list must use three fixed schedule partitions instead of filter tabs.")
+    check("<GlobalSearchBox" not in app and "fj-global-search-input" not in app,
+          "The always-visible global search must not appear in the app header.")
     check("function ProfileSettings(" in app and "update_my_profile_extras" in app and "window.location.reload()" not in app,
           "Profile editing must use the dedicated settings component and refresh saved profile state without a full reload.")
     check("نمره" not in app,
