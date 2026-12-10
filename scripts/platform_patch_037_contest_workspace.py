@@ -323,7 +323,7 @@ if side_start >= 0 and side_end > side_start:
     if "nav-group-management" not in existing_side:
         compact_side = r'''<nav className="side-nav" aria-label="بخش‌های سامانه" onClick={() => setSidebarOpen(false)}>
         <button className={page === 'home' ? 'nav-item selected' : 'nav-item'} onClick={() => setPage('home')}><BookOpen size={18} />خانه</button>
-        <button className={page === 'dashboard' ? 'nav-item selected' : 'nav-item'} onClick={() => setPage('dashboard')}><LayoutDashboard size={18} />داشبورد</button>
+        <button className={page === 'dashboard' ? 'nav-item selected' : 'nav-item'} onClick={() => setPage('dashboard')}><BookOpen size={18} />داشبورد</button>
         <button className={page === 'contests' || page === 'exam' || page === 'registration' || page === 'participants' || page === 'leaderboard' || page === 'public-questions' ? 'nav-item selected' : 'nav-item'} onClick={() => setPage('contests')}><Trophy size={18} />مسابقات</button>
         <button className={page === 'problems' || page === 'problem-detail' || page === 'problem-editor' ? 'nav-item selected' : 'nav-item'} onClick={() => setPage('problems')}><BookOpen size={18} />بانک مسائل</button>
         <button className={page === 'posts' || page === 'blog-post' || page === 'blog-admin' ? 'nav-item selected' : 'nav-item'} onClick={() => setPage('posts')}><FileText size={18} />مطالب</button>
@@ -357,6 +357,14 @@ if search_start >= 0:
     app = app[:search_start] + app[search_end + len('        }} />'):]
 elif "GlobalSearchBox onOpen" in app:
     raise SystemExit("Global search header was found but its safe removal boundary changed.")
+
+# The global search component is no longer used anywhere after removing its header entry.
+search_component_start = app.find("type GlobalSearchResult =")
+if search_component_start >= 0:
+    search_component_end = app.find("export default function App()", search_component_start)
+    if search_component_end < 0:
+        raise SystemExit("GlobalSearchBox component boundary could not be found.")
+    app = app[:search_component_start] + app[search_component_end:]
 
 # Clarification notifications should return to the contest directory, not the blog.
 report_route_anchor = "else if(item.notification_type==='report_update') onNavigate('notifications')"
