@@ -508,6 +508,10 @@ css_add = r"""
 """
 if marker not in css:
     css = css.rstrip() + "\n" + css_add
+# Normalize any legacy dashboard navigation actions to the contests directory.
+app = app.replace("setPage('dashboard')", "setPage('contests')")
+app = app.replace("onNavigate('dashboard')", "onNavigate('contests')")
+
 app_path.write_text(app, encoding="utf-8")
 css_path.write_text(css, encoding="utf-8")
 print("Code Axe contest operations workspace, Q&A and live standings applied.")
