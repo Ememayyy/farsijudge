@@ -363,7 +363,7 @@ report_route_anchor = "else if(item.notification_type==='report_update') onNavig
 if report_route_anchor in app and "item.notification_type==='exam_clarification'" not in app:
     app = app.replace(
         report_route_anchor,
-        report_route_anchor + "\\n    else if(item.notification_type==='exam_clarification' || item.notification_type==='exam_clarification_answer') onNavigate('contests')",
+        report_route_anchor + "\n    else if(item.notification_type==='exam_clarification' || item.notification_type==='exam_clarification_answer') onNavigate('contests')",
         1
     )
 app = app.replace(
