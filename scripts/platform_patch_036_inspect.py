@@ -29,3 +29,14 @@ for term in terms:
         start, end = max(0, pos-800), min(len(app), pos+2200)
         print(app[start:end].replace("\\n", "\\n"))
         print("---")
+
+# Temporary audit: print the actual app-shell JSX so navigation can be grouped without removing actions.
+app_start = app.find("export default function App()")
+if app_start >= 0:
+    app_tail = app[app_start:]
+    import re as _re
+    returns = list(_re.finditer(r"\\n\\s*return\\s*(?:\\(|<)", app_tail))
+    if returns:
+        pos = returns[-1].start()
+        print("\\n===== APP ROOT RETURN JSX =====\\n")
+        print(app_tail[pos:pos + 18000])
