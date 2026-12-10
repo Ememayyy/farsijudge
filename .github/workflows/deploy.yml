@@ -191,6 +191,7 @@ jobs:
             farsijudge/src/App.tsx
             farsijudge/src/style.css
             farsijudge/package.json
+            farsijudge/supabase/migrations/*.sql
           retention-days: 1
 
       - name: Install dependencies
