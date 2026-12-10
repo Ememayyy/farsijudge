@@ -313,11 +313,117 @@ status_link_new = '<td>{row.problem_slug ? <button className="fj-table-link" onC
 if status_link_old in app:
     app = app.replace(status_link_old, status_link_new, 1)
 
+
+# Group the admin/designer destinations behind one compact menu. Keep every route available.
+nav_start = app.find("function BlogNavigation(")
+nav_end = app.find("\\nfunction BlogVoteControls(", nav_start)
+if nav_start >= 0 and nav_end > nav_start:
+    nav = app[nav_start:nav_end]
+    old_admin_items = """    ...(canManageContests ? [{ page: 'admin' as Page, label: isAdmin ? 'مدیریت مسابقه‌ها' : 'طراحی مسابقه', icon: <ShieldCheck size={18} />, protected: true }] : []),
+    ...(isAdmin ? [{ page: 'users' as Page, label: 'مدیریت کاربران', icon: <Users size={18} />, protected: true }] : []),"""
+    if old_admin_items in nav:
+        nav = nav.replace(old_admin_items, "", 1)
+        management_block = """  const managementItems: Array<{ page: Page; label: string; icon: React.ReactNode; protected?: boolean }> = [
+    ...(canManageContests ? [
+      { page: 'admin' as Page, label: isAdmin ? 'مدیریت مسابقه‌ها' : 'طراحی مسابقه', icon: <ShieldCheck size={18} />, protected: true },
+      { page: 'problem-reviews' as Page, label: 'بررسی پاسخ‌ها', icon: <ListChecks size={18} />, protected: true },
+    ] : []),
+    ...(isAdmin ? [
+      { page: 'users' as Page, label: 'مدیریت کاربران', icon: <Users size={18} />, protected: true },
+      { page: 'moderation' as Page, label: 'گزارش‌ها و نظارت', icon: <ShieldCheck size={18} />, protected: true },
+    ] : []),
+  ]
+  const renderManagement = (mobile = false) => managementItems.length ? <details className={'fj-global-management' + (mobile ? ' mobile' : '')}>
+    <summary><ShieldCheck size={18}/><span>مدیریت</span><ChevronDown size={14}/></summary>
+    <div className="fj-global-management-items">{managementItems.map(item => <button key={item.page} type="button" className={(page === item.page ? 'active ' : '') + (mobile ? 'fj-global-mobile-link' : 'fj-global-link')} onClick={() => navigate(item.page)}>{item.icon}<span>{item.label}</span></button>)}</div>
+  </details>
+  : null
+"""
+        nav_anchor = "  const navigate = (target: Page) => {"
+        if nav_anchor in nav:
+            nav = nav.replace(nav_anchor, management_block + nav_anchor, 1)
+        nav = nav.replace(
+            '<nav className="fj-global-links" aria-label="بخش‌های سامانه">{renderItems()}</nav>',
+            '<nav className="fj-global-links" aria-label="بخش‌های سامانه">{renderItems()}{renderManagement()}</nav>',
+            1
+        )
+        nav = nav.replace(
+            '<nav>{renderItems(true)}</nav>',
+            '<nav>{renderItems(true)}{renderManagement(true)}</nav>',
+            1
+        )
+        app = app[:nav_start] + nav + app[nav_end:]
+    else:
+        # A previous run may already have applied the grouping.
+        if "renderManagement" not in nav:
+            raise SystemExit("Admin navigation item group could not be located.")
+else:
+    raise SystemExit("BlogNavigation component not found for admin grouping.")
+
+# Group the app-shell sidebar as well; all existing destinations remain reachable.
+side_start = app.find('<nav className="side-nav" onClick={() => setSidebarOpen(false)}>')
+side_end = app.find('</nav>', side_start) + len('</nav>') if side_start >= 0 else -1
+if side_start >= 0 and side_end > side_start:
+    existing_side = app[side_start:side_end]
+    if "nav-group-management" not in existing_side:
+        compact_side = r'''<nav className="side-nav" onClick={() => setSidebarOpen(false)}>
+        <button className={page === 'home' ? 'nav-item selected' : 'nav-item'} onClick={() => setPage('home')}><BookOpen size={18} />خانه</button>
+        <button className={page === 'dashboard' ? 'nav-item selected' : 'nav-item'} onClick={() => setPage('dashboard')}><LayoutDashboard size={18} />داشبورد</button>
+        <button className={page === 'contests' || page === 'exam' || page === 'registration' || page === 'participants' || page === 'leaderboard' || page === 'public-questions' ? 'nav-item selected' : 'nav-item'} onClick={() => setPage('contests')}><Trophy size={18} />مسابقات</button>
+        <button className={page === 'posts' || page === 'blog-post' || page === 'blog-admin' ? 'nav-item selected' : 'nav-item'} onClick={() => setPage('posts')}><FileText size={18} />مطالب</button>
+        {isLoggedIn && <details className="nav-group nav-group-account" open={['team','profile','submissions','notifications'].includes(page)}>
+          <summary className="nav-item" onClick={event => event.stopPropagation()}><UserRound size={18}/>حساب کاربری<ChevronDown size={14}/></summary>
+          <div className="nav-submenu">
+            <button className={page === 'team' ? 'nav-item selected' : 'nav-item'} onClick={() => setPage('team')}><Users size={17}/>تیم و دعوت‌ها{teamInvitations.length > 0 && <span className='team-notification-badge'>{fa(teamInvitations.length)}</span>}</button>
+            <button className={page === 'profile' || page === 'profile-edit' ? 'nav-item selected' : 'nav-item'} onClick={() => setPage('profile')}><UserRound size={17}/>پروفایل</button>
+            <button className={page === 'submissions' || page === 'submission-detail' ? 'nav-item selected' : 'nav-item'} onClick={() => setPage('submissions')}><ListChecks size={17}/>ارسال‌های من</button>
+            <button className={page === 'notifications' ? 'nav-item selected' : 'nav-item'} onClick={() => setPage('notifications')}><Bell size={17}/>اعلان‌ها</button>
+          </div>
+        </details>}
+        {(canManageContests || isAdmin) && <details className="nav-group nav-group-management" open={['admin','problem-reviews','users','moderation'].includes(page)}>
+          <summary className="nav-item" onClick={event => event.stopPropagation()}><ShieldCheck size={18}/>مدیریت<ChevronDown size={14}/></summary>
+          <div className="nav-submenu">
+            {canManageContests && <button className={page === 'admin' ? 'nav-item selected' : 'nav-item'} onClick={() => setPage('admin')}><ShieldCheck size={17}/>{isAdmin ? 'مدیریت مسابقه‌ها' : 'طراحی مسابقه'}</button>}
+            {canManageContests && <button className={page === 'problem-reviews' ? 'nav-item selected' : 'nav-item'} onClick={() => setPage('problem-reviews')}><ListChecks size={17}/>بررسی پاسخ‌ها</button>}
+            {isAdmin && <button className={page === 'users' ? 'nav-item selected' : 'nav-item'} onClick={() => setPage('users')}><Users size={17}/>مدیریت کاربران</button>}
+            {isAdmin && <button className={page === 'moderation' ? 'nav-item selected' : 'nav-item'} onClick={() => setPage('moderation')}><ShieldCheck size={17}/>گزارش‌ها و نظارت</button>}
+          </div>
+        </details>}
+      </nav>'''
+        app = app[:side_start] + compact_side + app[side_end:]
+
+# Clarification notifications should return to contests instead of the blog feed.
+app = app.replace(
+    "else if(item.notification_type==='report_update') onNavigate('notifications')\n    else onNavigate('posts')",
+    "else if(item.notification_type==='report_update') onNavigate('notifications')\n    else if(item.notification_type==='exam_clarification' || item.notification_type==='exam_clarification_answer') onNavigate('contests')\n    else onNavigate('posts')",
+    1
+)
+
 # Keep the global search function and RPC intact for future use, but remove its always-visible header.
 css_add = r"""
 /* CODE AXE CONTEST OPERATIONS WORKSPACE V1 */
 /* The always-visible people/content search is intentionally removed from the global header. */
 .fj-global-search{display:none!important}
+/* Compact account/admin navigation groups */
+.fj-global-management{position:relative;display:inline-flex;align-items:center}
+.fj-global-management>summary{display:inline-flex;align-items:center;gap:7px;list-style:none;cursor:pointer;white-space:nowrap}
+.fj-global-management>summary::-webkit-details-marker{display:none}
+.fj-global-management-items{position:absolute;z-index:180;top:calc(100% + 10px);inset-inline-end:0;min-width:190px;padding:7px;border:1px solid var(--fj-soft-line);border-radius:13px;background:var(--panel);box-shadow:0 16px 40px rgba(0,0,0,.15);display:grid;gap:4px}
+.fj-global-management-items .fj-global-link{width:100%;justify-content:flex-start}
+.fj-global-management.mobile{display:block}
+.fj-global-management.mobile>summary{width:100%;min-height:46px;padding:8px 12px;border-radius:10px}
+.fj-global-management.mobile .fj-global-management-items{position:static;min-width:0;margin:4px 9px 7px;padding:5px;border:0;border-inline-start:2px solid var(--line);border-radius:0;background:transparent;box-shadow:none}
+.fj-global-management.mobile .fj-global-mobile-link{width:100%;justify-content:flex-start;padding-inline:13px}
+.oj-app-shell .sidebar .side-nav .nav-group{position:relative;display:inline-flex;align-items:center}
+.oj-app-shell .sidebar .side-nav .nav-group>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.oj-app-shell .sidebar .side-nav .nav-group>summary::-webkit-details-marker{display:none}
+.oj-app-shell .sidebar .side-nav .nav-submenu{position:absolute;z-index:180;top:calc(100% + 8px);inset-inline-end:0;min-width:190px;padding:7px;border:1px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:0 14px 34px rgba(0,0,0,.14);display:grid;gap:4px}
+.oj-app-shell .sidebar .side-nav .nav-submenu .nav-item{width:100%;justify-content:flex-start}
+@media(max-width:760px){
+ .oj-app-shell .sidebar .side-nav .nav-group{display:block;width:100%}
+ .oj-app-shell .sidebar .side-nav .nav-group>summary{width:100%;justify-content:flex-start}
+ .oj-app-shell .sidebar .side-nav .nav-submenu{position:static;min-width:0;margin:4px 10px 8px;padding:5px;border:0;border-inline-start:2px solid var(--line);border-radius:0;background:transparent;box-shadow:none}
+}
 .fj-ops-workspace{display:grid;gap:16px;min-width:0}
 .fj-ops-workspace-header{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:18px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
 .fj-ops-workspace-header h2{margin:4px 0;font-size:20px}
