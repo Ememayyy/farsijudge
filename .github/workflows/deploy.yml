@@ -186,6 +186,8 @@ jobs:
           (cd farsijudge && python3 scripts/platform_patch_034.py)
           base64 -d scripts/platform_patch_035.py.gz.b64 | gzip -dc > farsijudge/scripts/platform_patch_035.py
           (cd farsijudge && python3 scripts/platform_patch_035.py)
+          cp scripts/platform_patch_036_inspect.py farsijudge/scripts/platform_patch_036_inspect.py
+          (cd farsijudge && python3 scripts/platform_patch_036_inspect.py)
       - name: Install dependencies
         working-directory: ./farsijudge
         run: npm install --no-audit --no-fund
