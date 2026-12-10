@@ -960,7 +960,7 @@ if archive_guard_migration.is_file():
 profile_submissions_migration = MIGRATIONS / "033_profiles_submissions_status_notifications.sql"
 check(profile_submissions_migration.is_file(), "Migration 033 profile activity and private submission features are missing.")
 if profile_submissions_migration.is_file():
-    profile_submission_sql = re.sub(r"\\s+", " ", profile_submissions_migration.read_text(encoding="utf-8")).lower()
+    profile_submission_sql = re.sub(r"\s+", " ", profile_submissions_migration.read_text(encoding="utf-8")).lower()
     for required in (
         "values ( 'problem-submissions', 'problem-submissions', false",
         "create policy problem_submissions_read_owner_or_setter",
