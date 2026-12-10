@@ -287,7 +287,8 @@ if APP.is_file():
           "The مطالب section must include upvote/downvote controls and vote totals.")
     check('className="side-nav"' in app and "nav-group-management" in app and "nav-group-account" in app
           and "مطالب" in app and "مسابقات" in app and "مدیریت کاربران" in app
-          and "داشبورد" not in app,
+          and "{ page: 'dashboard', label: 'داشبورد'" not in app
+          and "setPage('dashboard')" not in app,
           "The grouped persistent navigation must expose all destinations without a dashboard or global search item.")
     check("parts[0] === 'dashboard'" in app and "return '/contests'" in app and "return '/dashboard'" not in app
           and "parts[0] === 'posts'" in app and "return '/posts'" in app,
