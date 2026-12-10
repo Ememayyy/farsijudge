@@ -1,0 +1,24 @@
+#!/usr/bin/env python3
+"""Temporary source inspection for the contest workspace redesign."""
+from pathlib import Path
+import re
+
+app_path = Path(__file__).resolve().parents[1] / "src" / "App.tsx"
+app = app_path.read_text(encoding="utf-8")
+terms = [
+    "function ProfilePage(", "function ProfileSettings(", "get_public_submission_status",
+    "function ProblemSubmission", "function Admin", "function AdminPage",
+    "get_exam_submissions_for_manager", "showSubmissionsPage", "fj-admin",
+    "GlobalSearch", "global_search", "function TopBar", "function Navigation",
+    "function Contest", "ContestWorkspace", "ExamSubmissionWorkspace",
+    "function ExamPage", "function ExamReview", "function ExamQuestionWorkspace",
+    "submit_exam_numeric_answer", "answer_mode", "is_contest_designer",
+    "onEnterContest", "question clarification", "submit_exam",
+]
+for term in terms:
+    positions = [m.start() for m in re.finditer(re.escape(term), app, re.I)]
+    print(f"\\n===== {term}: {len(positions)} matches =====")
+    for pos in positions[:3]:
+        start, end = max(0, pos-380), min(len(app), pos+1150)
+        print(app[start:end].replace("\\n", "\\n"))
+        print("---")
