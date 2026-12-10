@@ -979,13 +979,34 @@ if profile_submissions_migration.is_file():
         check(required in profile_submission_sql, f"Migration 033 is missing a profile/submission privacy contract: {required}.")
 
 # Parse every SQL migration with PostgreSQL's grammar parser in CI.
+contest_workspace_migration = MIGRATIONS / "034_contest_workspace_qna_live_status.sql"
+check(contest_workspace_migration.is_file(), "Migration 034 contest workspace and Q&A support is missing.")
+if contest_workspace_migration.is_file():
+    workspace_sql = re.sub(r"\s+", " ", contest_workspace_migration.read_text(encoding="utf-8")).lower()
+    for required in (
+        "create table if not exists public.exam_clarifications",
+        "create or replace function public.ask_exam_clarification",
+        "create or replace function public.get_my_exam_clarifications",
+        "create or replace function public.get_exam_clarifications_for_manager",
+        "create or replace function public.answer_exam_clarification",
+        "create or replace function public.get_live_exam_leaderboard",
+        "create or replace function public.get_my_problem_submissions",
+        "create or replace function public.get_my_problem_submission_detail",
+        "create or replace function public.get_public_submission_status",
+        "create or replace function public.get_public_problem_submission",
+        "problem_submissions",
+        "exam_submissions",
+        "storage_path is not null and s.status = 'needs_review'",
+    ):
+        check(required in workspace_sql, f"Migration 034 is missing a contest workspace privacy/history contract: {required}.")
+
 try:
     from pglast import parse_sql
 except ImportError:
     if os.environ.get("REQUIRE_PGLAST") == "1":
         errors.append("pglast is required for SQL syntax checks but is not installed.")
 else:
-    for number in range(2, 34):
+    for number in range(2, 35):
         matches = sorted(MIGRATIONS.glob(f"{number:03d}_*.sql"))
         check(len(matches) == 1, f"Expected exactly one migration numbered {number:03d}.")
         if matches:
