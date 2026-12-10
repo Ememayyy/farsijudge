@@ -191,6 +191,65 @@ function LiveExamLeaderboard({ examId, compact = false }: { examId: string; comp
   </section>
 }
 
+function ContestProblemSubmissionsTable({ examId }: { examId: string }) {
+  const [rows, setRows] = useState<any[]>([])
+  const [busy, setBusy] = useState(true)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    let alive = true
+    const load = async () => {
+      if (!supabase) { if (alive) { setError('اتصال پایگاه داده در دسترس نیست.'); setBusy(false) }; return }
+      const { data, error: queryError } = await supabase.from('problem_submissions')
+        .select('id,problem_id,user_id,answer_type,answer_text,answer_data,storage_file_name,status,verdict,score,max_score,submitted_at')
+        .eq('exam_id', examId).order('submitted_at', { ascending: false }).limit(100)
+      if (!alive) return
+      if (queryError) { setError(queryError.message); setBusy(false); return }
+      const items = data || []
+      const userIds = [...new Set(items.map((row: any) => row.user_id).filter(Boolean))]
+      const problemIds = [...new Set(items.map((row: any) => row.problem_id).filter(Boolean))]
+      const [profileResponse, problemResponse] = await Promise.all([
+        userIds.length ? supabase.from('profiles').select('id,username,full_name').in('id', userIds) : Promise.resolve({ data: [], error: null } as any),
+        problemIds.length ? supabase.from('problems').select('id,title').in('id', problemIds) : Promise.resolve({ data: [], error: null } as any)
+      ])
+      if (!alive) return
+      const profileMap = new Map((profileResponse.data || []).map((p: any) => [p.id, p]))
+      const problemMap = new Map((problemResponse.data || []).map((p: any) => [p.id, p]))
+      setRows(items.map((row: any) => ({
+        ...row,
+        username: profileMap.get(row.user_id)?.username || '',
+        display_name: profileMap.get(row.user_id)?.full_name || profileMap.get(row.user_id)?.username || 'شرکت‌کننده',
+        problem_title: problemMap.get(row.problem_id)?.title || 'مسئلهٔ مسابقه'
+      })))
+      setError('')
+      setBusy(false)
+    }
+    void load()
+    const timer = window.setInterval(() => { void load() }, 15000)
+    return () => { alive = false; window.clearInterval(timer) }
+  }, [examId])
+  const answerLabel = (row: any) => {
+    if (row.storage_file_name) return 'فایل: ' + row.storage_file_name
+    if (row.answer_text) return row.answer_text.slice(0, 140)
+    if (row.answer_data !== null && row.answer_data !== undefined) return JSON.stringify(row.answer_data).slice(0, 140)
+    return '—'
+  }
+  const statusLabel = (row: any) => row.status === 'needs_review' ? 'در انتظار بررسی' : row.status === 'finished' ? (row.verdict === 'accepted' ? 'Accepted' : row.verdict === 'partial' ? 'Partial' : 'بررسی‌شده') : row.status === 'queued' ? 'در صف' : row.status
+  return <section className="fj-ops-panel fj-ops-contest-problem-submissions">
+    <header className="fj-ops-section-head"><div><span className="eyebrow">CODE & FILE SUBMISSIONS</span><h2>ارسال‌های کد و فایل</h2><p>ارسال‌های دستی و فایل‌محور مسابقه؛ فایل اصلی در صف بررسی خصوصی باقی می‌ماند.</p></div><span className="private-chip">{fa(rows.length)} ارسال</span></header>
+    {busy ? <div className="mini-empty">در حال دریافت ارسال‌ها...</div> : error ? <div className="notice error">{error}</div> : rows.length === 0 ? <div className="mini-empty">برای این مسابقه ارسال کد یا فایلی ثبت نشده است.</div> :
+      <div className="fj-ops-table-wrap"><table className="fj-ops-table fj-ops-manual-table"><thead><tr><th>زمان</th><th>کاربر</th><th>سؤال</th><th>پاسخ / فایل</th><th>نتیجه</th><th>امتیاز</th></tr></thead><tbody>
+        {rows.map((row: any) => <tr key={row.id}>
+          <td dir="ltr">{new Date(row.submitted_at).toLocaleString('fa-IR')}</td>
+          <td><b>{row.display_name}</b>{row.username && <small dir="ltr">@{row.username}</small>}</td>
+          <td>{row.problem_title}</td>
+          <td><span className="fj-ops-answer-preview">{answerLabel(row)}</span></td>
+          <td><span className={'fj-ops-submission-state ' + (row.status === 'needs_review' ? 'pending' : row.verdict === 'accepted' ? 'accepted' : 'graded')}>{statusLabel(row)}</span></td>
+          <td dir="ltr">{fa(row.score)} / {fa(row.max_score)}</td>
+        </tr>)}
+      </tbody></table></div>}
+  </section>
+}
+
 function ContestOperationsWorkspace({ exam, onSave }: { exam: Exam; onSave: (values: AdminControlValues) => Promise<void> }) {
   const [tab, setTab] = useState<'submissions' | 'clarifications' | 'standings' | 'controls'>('submissions')
   const tabs: { id: typeof tab; label: string }[] = [
@@ -204,7 +263,7 @@ function ContestOperationsWorkspace({ exam, onSave }: { exam: Exam; onSave: (val
     <nav className="fj-ops-tabs" aria-label="بخش‌های مدیریت مسابقه">
       {tabs.map(item => <button type="button" key={item.id} className={tab === item.id ? 'active' : ''} onClick={() => setTab(item.id)}><span>{item.label}</span></button>)}
     </nav>
-    {tab === 'submissions' && <ManagerSubmissionTable examId={exam.id}/>}
+    {tab === 'submissions' && <><ManagerSubmissionTable examId={exam.id}/><ContestProblemSubmissionsTable examId={exam.id}/></>}
     {tab === 'clarifications' && <ContestClarificationManager examId={exam.id}/>}
     {tab === 'standings' && (exam.answer_mode === 'submission' ? <LiveExamLeaderboard examId={exam.id}/> : <div className="mini-empty">جدول زنده فقط برای مسابقه‌های با قالب «ارسالی» فعال است.</div>)}
     {tab === 'controls' && <LiveControlPanel exams={[exam]} onSave={onSave}/>}
@@ -258,7 +317,25 @@ css_add = r"""
 .fj-ops-section-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 .fj-ops-section-head h2{margin:4px 0;font-size:15px}
 .fj-ops-live-indicator i{width:7px;height:7px;border-radius:50%;background:#1aa776;box-shadow:0 0 0 4px rgba(26,167,118,.12)}
-.fj-ops-table-wrap{width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+.fj-ops-table-wrap{width:100%;overflow-x:auto;overscroll-behavior-x:contain}\n.fj-ops-manual-table{min-width:850px}
+.fj-ops-manual-table th:nth-child(1){width:160px}
+.fj-ops-manual-table th:nth-child(2){width:150px}
+.fj-ops-manual-table th:nth-child(3){width:190px}
+.fj-ops-manual-table th:nth-child(4){width:220px}
+.fj-ops-manual-table th:nth-child(5){width:120px}
+.fj-ops-manual-table th:nth-child(6){width:100px}
+.fj-ops-answer-preview{display:block;max-width:210px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:auto}
+.fj-ops-submission-state{display:inline-flex;align-items:center;border-radius:7px;padding:5px 8px;font-size:10px;font-weight:850;background:var(--panel-2);color:var(--muted)}
+.fj-ops-submission-state.pending{background:rgba(214,153,44,.12);color:#ba7b13}
+.fj-ops-submission-state.accepted{background:rgba(21,150,108,.12);color:#15966c}
+.fj-ops-submission-state.graded{background:color-mix(in srgb,var(--accent) 10%,var(--panel));color:var(--accent)}
+.fj-my-submissions-list{display:grid;gap:8px}
+.fj-my-submissions-list article{display:grid;grid-template-columns:76px minmax(90px,.8fr) minmax(90px,1.1fr) auto 190px;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:11px;background:var(--panel-2)}
+.fj-my-submissions-list article>*{min-width:0}
+.fj-my-submissions-list article time{grid-column:auto;justify-self:end;font-size:10px;color:var(--muted);white-space:nowrap}
+.fj-my-submissions-list article>span{overflow-wrap:anywhere;font-size:11px}
+.fj-my-submissions-list article>strong{justify-self:start}
+
 .fj-ops-table{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed}
 .fj-ops-table th,.fj-ops-table td{padding:11px 12px;border-bottom:1px solid var(--line);text-align:right;vertical-align:middle;font-size:11px}
 .fj-ops-table th{color:var(--muted);font-size:10px;font-weight:850}
