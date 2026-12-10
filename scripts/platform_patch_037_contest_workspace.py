@@ -193,16 +193,16 @@ function LiveExamLeaderboard({ examId, compact = false }: { examId: string; comp
 
 function ContestOperationsWorkspace({ exam, onSave }: { exam: Exam; onSave: (values: AdminControlValues) => Promise<void> }) {
   const [tab, setTab] = useState<'submissions' | 'clarifications' | 'standings' | 'controls'>('submissions')
-  const tabs: { id: typeof tab; label: string; icon: React.ReactNode }[] = [
-    { id: 'submissions', label: 'آخرین ارسال‌ها', icon: <ListChecks size={16}/> },
-    { id: 'clarifications', label: 'پرسش‌ها', icon: <MessageCircle size={16}/> },
-    ...(exam.answer_mode === 'submission' ? [{ id: 'standings' as const, label: 'جدول زنده', icon: <Trophy size={16}/> }] : []),
-    { id: 'controls', label: 'کنترل مسابقه', icon: <Settings2 size={16}/> }
+  const tabs: { id: typeof tab; label: string }[] = [
+    { id: 'submissions', label: 'آخرین ارسال‌ها' },
+    { id: 'clarifications', label: 'پرسش‌ها' },
+    ...(exam.answer_mode === 'submission' ? [{ id: 'standings' as const, label: 'جدول زنده' }] : []),
+    { id: 'controls', label: 'کنترل مسابقه' }
   ]
   return <div className="fj-ops-workspace">
     <header className="fj-ops-workspace-header"><div><span className="eyebrow">CONTEST CONTROL ROOM</span><h2>{exam.title}</h2><p>پنل خصوصی طراح و مدیر برای پیگیری مسابقه و پاسخ‌گویی به شرکت‌کنندگان.</p></div><span className="fj-ops-secure"><ShieldCheck size={15}/>پنل خصوصی</span></header>
     <nav className="fj-ops-tabs" aria-label="بخش‌های مدیریت مسابقه">
-      {tabs.map(item => <button type="button" key={item.id} className={tab === item.id ? 'active' : ''} onClick={() => setTab(item.id)}>{item.icon}<span>{item.label}</span></button>)}
+      {tabs.map(item => <button type="button" key={item.id} className={tab === item.id ? 'active' : ''} onClick={() => setTab(item.id)}><span>{item.label}</span></button>)}
     </nav>
     {tab === 'submissions' && <ManagerSubmissionTable examId={exam.id}/>}
     {tab === 'clarifications' && <ContestClarificationManager examId={exam.id}/>}
