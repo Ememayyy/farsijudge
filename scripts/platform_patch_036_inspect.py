@@ -30,12 +30,26 @@ for term in terms:
         print(app[start:end].replace("\\n", "\\n"))
         print("---")
 
-# Temporary audit: print the App body up to the next top-level component declaration.
+# Temporary audit: capture the whole root App block and list all root-level return candidates.
 app_start = app.find("export default function App()")
 if app_start >= 0:
-    app_end = app.find("\\nfunction ", app_start + 1)
+    app_end = app.find("\\nexport ", app_start + 1)
     if app_end < 0:
         app_end = len(app)
     app_body = app[app_start:app_end]
-    print("\\n===== APP COMPONENT AND NAVIGATION =====\\n")
-    print(app_body[-24000:])
+    print(f"\\n===== APP BLOCK SIZE {len(app_body)} =====\\n")
+    for token in ("\\n  return", "\\n    return", "return (", "GlobalSearchBox", "isAdmin", "isDesigner", "setPage("):
+        positions = []
+        cursor = 0
+        while len(positions) < 80:
+            position = app_body.find(token, cursor)
+            if position < 0:
+                break
+            positions.append(position)
+            cursor = position + len(token)
+        print(f"\\n===== TOKEN {token!r}: {positions} =====\\n")
+        for position in positions[-12:]:
+            print(app_body[max(0, position - 850):position + 1800])
+            print("---")
+    print("\\n===== APP BLOCK TAIL =====\\n")
+    print(app_body[-65000:])
