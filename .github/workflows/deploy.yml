@@ -183,6 +183,16 @@ jobs:
           (cd farsijudge && python3 scripts/platform_patch_033.py)
           cp scripts/platform_patch_034.py farsijudge/scripts/platform_patch_034.py
           (cd farsijudge && python3 scripts/platform_patch_034.py)
+      - name: Temporary generated source snapshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: codeaxe-source-${{ github.run_number }}
+          path: |
+            farsijudge/src/App.tsx
+            farsijudge/src/style.css
+            farsijudge/package.json
+          retention-days: 1
+
       - name: Install dependencies
         working-directory: ./farsijudge
         run: npm install --no-audit --no-fund
