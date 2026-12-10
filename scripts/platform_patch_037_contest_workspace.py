@@ -212,8 +212,10 @@ function ContestProblemSubmissionsTable({ examId }: { examId: string }) {
         problemIds.length ? supabase.from('problems').select('id,title').in('id', problemIds) : Promise.resolve({ data: [], error: null } as any)
       ])
       if (!alive) return
-      const profileMap = new Map((profileResponse.data || []).map((p: any) => [p.id, p]))
-      const problemMap = new Map((problemResponse.data || []).map((p: any) => [p.id, p]))
+      const profileMap = new Map<string, any>()
+      for (const profile of profileResponse.data || []) profileMap.set(profile.id, profile)
+      const problemMap = new Map<string, any>()
+      for (const problem of problemResponse.data || []) problemMap.set(problem.id, problem)
       setRows(items.map((row: any) => ({
         ...row,
         username: profileMap.get(row.user_id)?.username || '',
@@ -300,6 +302,17 @@ if workspace_call in app and "ContestClarificationParticipant examId={exam.id}" 
 elif "ContestClarificationParticipant examId={exam.id}" not in app:
     raise SystemExit("Participant workspace insertion anchor not found.")
 
+# Contest-origin status rows do not have a problem-bank slug; keep their title visible
+# without sending users to an empty problem-detail route.
+status_type_old = "type PublicStatusRow={submission_id:string;username:string;display_name:string;problem_title:string;problem_slug:string;submitted_at:string;answer_type:string;status:string;verdict:string|null;score:number;max_score:number}"
+status_type_new = status_type_old.replace("problem_slug:string", "problem_slug:string|null")
+if status_type_old in app:
+    app = app.replace(status_type_old, status_type_new, 1)
+status_link_old = '<td><button className="fj-table-link" onClick={()=>onOpenProblem(row.problem_slug)}>{row.problem_title}</button></td>'
+status_link_new = '<td>{row.problem_slug ? <button className="fj-table-link" onClick={()=>onOpenProblem(row.problem_slug!)}>{row.problem_title}</button> : <span className="fj-table-link">{row.problem_title}</span>}</td>'
+if status_link_old in app:
+    app = app.replace(status_link_old, status_link_new, 1)
+
 # Keep the global search function and RPC intact for future use, but remove its always-visible header.
 css_add = r"""
 /* CODE AXE CONTEST OPERATIONS WORKSPACE V1 */
@@ -333,7 +346,7 @@ css_add = r"""
 .fj-my-submissions-list{display:grid;gap:8px}
 .fj-my-submissions-list article{display:grid;grid-template-columns:76px minmax(90px,.8fr) minmax(90px,1.1fr) auto 190px;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:11px;background:var(--panel-2)}
 .fj-my-submissions-list article>*{min-width:0}
-.fj-my-submissions-list article time{grid-column:auto;justify-self:end;font-size:10px;color:var(--muted);white-space:nowrap}
+.fj-my-submissions-list article time{grid-column:5;grid-row:2;justify-self:end;font-size:10px;color:var(--muted);white-space:nowrap}
 .fj-my-submissions-list article>span{overflow-wrap:anywhere;font-size:11px}
 .fj-my-submissions-list article>strong{justify-self:start}
 
