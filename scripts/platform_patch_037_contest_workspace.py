@@ -323,7 +323,6 @@ if side_start >= 0 and side_end > side_start:
     if "nav-group-management" not in existing_side:
         compact_side = r'''<nav className="side-nav" aria-label="بخش‌های سامانه" onClick={() => setSidebarOpen(false)}>
         <button className={page === 'home' ? 'nav-item selected' : 'nav-item'} onClick={() => setPage('home')}><BookOpen size={18} />خانه</button>
-        <button className={page === 'dashboard' ? 'nav-item selected' : 'nav-item'} onClick={() => setPage('dashboard')}><BookOpen size={18} />داشبورد</button>
         <button className={page === 'contests' || page === 'exam' || page === 'registration' || page === 'participants' || page === 'leaderboard' || page === 'public-questions' ? 'nav-item selected' : 'nav-item'} onClick={() => setPage('contests')}><Trophy size={18} />مسابقات</button>
         <button className={page === 'problems' || page === 'problem-detail' || page === 'problem-editor' ? 'nav-item selected' : 'nav-item'} onClick={() => setPage('problems')}><BookOpen size={18} />بانک مسائل</button>
         <button className={page === 'posts' || page === 'blog-post' || page === 'blog-admin' ? 'nav-item selected' : 'nav-item'} onClick={() => setPage('posts')}><FileText size={18} />مطالب</button>
@@ -402,7 +401,7 @@ css_add = r"""
 .fj-global-management.mobile .fj-global-mobile-link{width:100%;justify-content:flex-start;padding-inline:13px}
 .oj-app-shell .sidebar .side-nav .nav-group{position:relative;display:inline-flex;align-items:center}
 .oj-app-shell .sidebar .side-nav .nav-group>summary{min-height:43px;padding:0 13px;border:1px solid transparent;border-radius:11px;font-size:11px;font-weight:850}
-.oj-app-shell .sidebar .side-nav .nav-group[open]>summary{color:var(--text);background:color-mix(in srgb,var(--oj-accent,#9273ee) 13%,var(--panel));border-color:color-mix(in srgb,var(--oj-accent,#9273ee) 27%,var(--line))}
+.oj-app-shell .sidebar .side-nav .nav-group[open]>summary{color:var(--text);background:color-mix(in srgb,var(--oj-accent,#168a87) 13%,var(--panel));border-color:color-mix(in srgb,var(--oj-accent,#168a87) 27%,var(--line))}
 .oj-app-shell .sidebar .side-nav .nav-caret{margin-inline-start:4px;opacity:.65}
 .oj-app-shell .sidebar .side-nav .nav-group>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
 .oj-app-shell .sidebar .side-nav .nav-group>summary::-webkit-details-marker{display:none}
