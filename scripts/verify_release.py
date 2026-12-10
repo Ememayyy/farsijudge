@@ -322,8 +322,8 @@ if APP.is_file():
     contest_directory = app.split("function PublicContestDirectory(", 1)[1].split("\nfunction WelcomePage(", 1)[0] if "function PublicContestDirectory(" in app else ""
     check("در حال برگزاری" in contest_directory and "مسابقه‌های آینده" in contest_directory and "مسابقه‌های برگزارشده" in contest_directory and "oj-filter-tabs" not in contest_directory,
           "Contest list must use three fixed schedule partitions instead of filter tabs.")
-    check("ProfileSettings profile={profile} onSaved={setProfile}" in app and "window.location.reload()" not in app,
-          "Display-name changes must refresh the profile in-place and verify the saved value.")
+    check("function ProfileSettings(" in app and "update_my_profile_extras" in app and "window.location.reload()" not in app,
+          "Profile editing must use the dedicated settings component and refresh saved profile state without a full reload.")
     check("نمره" not in app,
           "Visible score terminology must use امتیاز rather than نمره.")
     check("نوشتن مطلب جدید" in app
@@ -341,7 +341,7 @@ if APP.is_file():
         "page === 'problems'",
         "page === 'problem-detail'",
         "page === 'problem-editor'",
-        "داوری این نوع مسئله هنوز فعال نیست",
+        "submit_problem_file",
     ):
         check(problem_contract in app, f"Problem bank interface is missing: {problem_contract}.")
     check("CODE AXE PROBLEM BANK & PRACTICE ENGINE" in full_redesign_css,
@@ -943,6 +943,41 @@ if archive_questions_migration.is_file():
     ):
         check(required in archive_sql, f"Migration 031 is missing a contest-question archive contract: {required}.")
 
+archive_guard_migration = MIGRATIONS / "032_contest_archive_and_answer_mode_fix.sql"
+check(archive_guard_migration.is_file(), "Migration 032 contest archive timing and format fix is missing.")
+if archive_guard_migration.is_file():
+    archive_guard_sql = re.sub(r"\\s+", " ", archive_guard_migration.read_text(encoding="utf-8")).lower()
+    for required in (
+        "create or replace function public.problem_source_contest_has_ended",
+        "create policy problems_source_contest_ended_read",
+        "as restrictive",
+        "e.starts_at <= pg_catalog.now()",
+        "answer_mode text",
+        "coalesce(e.answer_mode, 'short_answer')",
+    ):
+        check(required in archive_guard_sql, f"Migration 032 is missing its archive visibility/contest format contract: {required}.")
+
+profile_submissions_migration = MIGRATIONS / "033_profiles_submissions_status_notifications.sql"
+check(profile_submissions_migration.is_file(), "Migration 033 profile activity and private submission features are missing.")
+if profile_submissions_migration.is_file():
+    profile_submission_sql = re.sub(r"\\s+", " ", profile_submissions_migration.read_text(encoding="utf-8")).lower()
+    for required in (
+        "values ( 'problem-submissions', 'problem-submissions', false",
+        "create policy problem_submissions_read_owner_or_setter",
+        "s.user_id = (select auth.uid())",
+        "p.created_by = (select auth.uid())",
+        "create or replace function public.get_public_profile_problem_stats",
+        "create or replace function public.get_public_profile_tag_stats",
+        "create or replace function public.get_public_profile_activity",
+        "create or replace function public.submit_problem_file",
+        "create or replace function public.get_my_problem_submission_detail",
+        "create or replace function public.get_public_submission_status",
+        "create or replace function public.get_problem_submission_file",
+        "create or replace function public.notify_problem_submission_created",
+        "create or replace function public.notify_problem_submission_graded",
+    ):
+        check(required in profile_submission_sql, f"Migration 033 is missing a profile/submission privacy contract: {required}.")
+
 # Parse every SQL migration with PostgreSQL's grammar parser in CI.
 try:
     from pglast import parse_sql
@@ -950,7 +985,7 @@ except ImportError:
     if os.environ.get("REQUIRE_PGLAST") == "1":
         errors.append("pglast is required for SQL syntax checks but is not installed.")
 else:
-    for number in range(2, 32):
+    for number in range(2, 34):
         matches = sorted(MIGRATIONS.glob(f"{number:03d}_*.sql"))
         check(len(matches) == 1, f"Expected exactly one migration numbered {number:03d}.")
         if matches:
