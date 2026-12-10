@@ -30,10 +30,12 @@ for term in terms:
         print(app[start:end].replace("\\n", "\\n"))
         print("---")
 
-# Temporary audit: the final return in App is the root render expression.
+# Temporary audit: print the App body up to the next top-level component declaration.
 app_start = app.find("export default function App()")
 if app_start >= 0:
-    app_tail = app[app_start:]
-    pos = app_tail.rfind("return")
-    print("\\n===== APP ROOT RENDER TAIL =====\\n")
-    print(app_tail[max(0, pos - 500):pos + 18000] if pos >= 0 else app_tail[-18000:])
+    app_end = app.find("\\nfunction ", app_start + 1)
+    if app_end < 0:
+        app_end = len(app)
+    app_body = app[app_start:app_end]
+    print("\\n===== APP COMPONENT AND NAVIGATION =====\\n")
+    print(app_body[-24000:])
