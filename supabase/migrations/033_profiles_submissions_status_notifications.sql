@@ -169,7 +169,7 @@ as $$
     from public.problem_submissions s
     join public.problems p on p.id = s.problem_id
     join target t on t.id = s.user_id
-    where s.attempt_mode = 'practice'
+    where s.attempt_mode in ('practice', 'contest', 'virtual')
       and s.verdict = 'accepted'
       and p.status = 'published'
       and p.visibility = 'public'
@@ -419,7 +419,7 @@ as $$
   join public.problems p on p.id = s.problem_id
   join public.profiles pr on pr.id = s.user_id
   where s.id = p_submission_id
-    and s.attempt_mode = 'practice'
+    and s.attempt_mode in ('practice', 'contest', 'virtual')
     and p.status = 'published' and p.visibility = 'public'
     and pr.profile_visibility is true;
 $$;
