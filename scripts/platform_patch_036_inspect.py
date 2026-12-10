@@ -14,11 +14,18 @@ terms = [
     "function ExamPage", "function ExamReview", "function ExamQuestionWorkspace",
     "submit_exam_numeric_answer", "answer_mode", "is_contest_designer",
     "onEnterContest", "question clarification", "submit_exam",
+    "function AppRoot", "function AppLayout", "function MainApp", "function AppShell",
+    "const [currentPage", "setCurrentPage", "GlobalSearchBox(", "AdminUsersPage(",
+    "AdminPage(", "function MainNavigation", "function UserMenu", "function Dashboard",
+    "admin-users", "adminView", "showAdmin", "adminTab", "activeTab", "setActiveTab",
+    "currentSection", "selectedSection", "adminMode", "designerMode",
+    "onOpenAdminUsers", "onAdminUsers", "isAdmin", "isDesigner", "onEnterContest",
+    "const [page", "setPage", "fj-global-search", "fj-global-nav", "header-actions",
 ]
 for term in terms:
     positions = [m.start() for m in re.finditer(re.escape(term), app, re.I)]
     print(f"\\n===== {term}: {len(positions)} matches =====")
-    for pos in positions[:3]:
-        start, end = max(0, pos-380), min(len(app), pos+1150)
+    for pos in positions[:6]:
+        start, end = max(0, pos-800), min(len(app), pos+2200)
         print(app[start:end].replace("\\n", "\\n"))
         print("---")
