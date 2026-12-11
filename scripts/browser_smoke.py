@@ -17,7 +17,7 @@ if not base_url.endswith("/"):
     base_url += "/"
 
 viewports = (360, 375, 390, 430, 768, 1024, 1280, 1440, 1920)
-routes = ("home", "contests", "problems", "posts", "login")
+routes = ("home", "contests", "problems", "posts", "login", "status", "submissions")
 render_results: list[dict[str, object]] = []
 page_errors: list[str] = []
 console_errors: list[str] = []
