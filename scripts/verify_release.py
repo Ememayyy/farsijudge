@@ -1050,6 +1050,8 @@ if browser_smoke_path.is_file():
         'service_workers="allow"',
         "offline_context.set_offline(True)",
         "offline_navigation_status",
+        'for route in ("status", "submissions"):',
+        "Service Worker deep-link check",
         "javascriptCached",
         "stylesheetCached",
     ):
