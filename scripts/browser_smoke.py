@@ -160,7 +160,7 @@ with sync_playwright() as p:
         offline_result = offline_page.evaluate("""async () => {
           const registrations = await navigator.serviceWorker.getRegistrations();
           const names = await caches.keys();
-          const cache = await caches.open('code-axe-shell-v3');
+          const cache = await caches.open('code-axe-shell-v4');
           const urls = (await cache.keys()).map(request => new URL(request.url).pathname);
           return {
             controlled: !!navigator.serviceWorker.controller,

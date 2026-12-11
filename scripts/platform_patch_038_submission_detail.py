@@ -15,22 +15,22 @@ sw = sw_path.read_text(encoding="utf-8")
 old_sw = """        const response = await fetch(request);
         if (response.ok && response.type === 'basic') await cache.put(SHELL_URL, response.clone());
         return response;"""
-new_sw = """        const response = await fetch(request);
-        if (response.ok && response.type === 'basic') {
-          await cache.put(SHELL_URL, response.clone());
-          return response;
-        }
+new_sw = """        # Client-side routes must always receive the app shell, not a GitHub Pages 404.
+        const cached = await cache.match(SHELL_URL);
+        if (cached) return cached;
+        try {
+          const shell = await fetch(SHELL_URL, { cache: 'no-store' });
+          if (shell.ok && shell.type === 'basic') {
+            await cache.put(SHELL_URL, shell.clone());
+            return shell;
+          }
+        } catch { /* Fall through to the requested navigation as a last resort. */ }
+        const response = await fetch(request);
         if (response.status === 404) {
-          try {
-            const shell = await fetch(SHELL_URL, { cache: 'no-store' });
-            if (shell.ok && shell.type === 'basic') {
-              await cache.put(SHELL_URL, shell.clone());
-              return shell;
-            }
-          } catch { /* Fall back to the previously cached app shell. */ }
-          const cached = await cache.match(SHELL_URL);
-          if (cached) return cached;
+          const fallback = await cache.match(SHELL_URL);
+          if (fallback) return fallback;
         }
+        if (response.ok && response.type === 'basic') await cache.put(SHELL_URL, response.clone());
         return response;"""
 if old_sw in sw:
     sw = sw.replace(old_sw, new_sw, 1)
@@ -41,7 +41,7 @@ elif "if (response.status === 404)" not in sw:
 # Force existing clients to install this worker revision instead of continuing
 # with a previously active/cached worker script.
 old_cache_name = "const CACHE_NAME = 'code-axe-shell-v2';"
-new_cache_name = "const CACHE_NAME = 'code-axe-shell-v3';"
+new_cache_name = "const CACHE_NAME = 'code-axe-shell-v4';"
 if old_cache_name in sw:
     sw = sw.replace(old_cache_name, new_cache_name, 1)
 elif new_cache_name not in sw:
@@ -64,10 +64,10 @@ for match in reversed(script_blocks):
     if "navigator.serviceWorker.register" in match.group(0):
         index_html = index_html[:match.start()] + index_html[match.end():]
 
-registration_script = """<script id="code-axe-service-worker-registration-v3">
+registration_script = """<script id="code-axe-service-worker-registration-v4">
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js?v=20261211a', { scope: '/', updateViaCache: 'none' })
+    navigator.serviceWorker.register('/sw.js?v=20261211b', { scope: '/', updateViaCache: 'none' })
       .then(registration => registration.update().catch(() => {}))
       .catch(() => {});
   }, { once: true });
