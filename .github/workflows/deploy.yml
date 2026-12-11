@@ -189,6 +189,8 @@ jobs:
           (cd farsijudge && python3 scripts/platform_patch_035.py)
           cp scripts/platform_patch_037_contest_workspace.py farsijudge/scripts/platform_patch_037_contest_workspace.py
           (cd farsijudge && python3 scripts/platform_patch_037_contest_workspace.py)
+          cp scripts/platform_patch_038_submission_detail.py farsijudge/scripts/platform_patch_038_submission_detail.py
+          (cd farsijudge && python3 scripts/platform_patch_038_submission_detail.py)
       - name: Install dependencies
         working-directory: ./farsijudge
         run: npm install --no-audit --no-fund
