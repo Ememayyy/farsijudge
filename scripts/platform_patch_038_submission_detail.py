@@ -54,7 +54,7 @@ index_html = index_path.read_text(encoding="utf-8")
 # Remove the legacy relative worker registration even if it is outside a
 # conventional inline <script> block in the source HTML template.
 index_html = re.sub(
-    r"navigator\\.serviceWorker\\.register\\(\\s*['\\"]\\./sw\\.js['\\"][\\s\\S]{0,300}?\\)\\.catch\\(\\(\\)\\s*=>\\s*\\{\\}\\);?",
+    r"""navigator\.serviceWorker\.register\(\s*[\'"]\./sw\.js[\'"][\s\S]{0,300}?\)\.catch\(\(\)\s*=>\s*\{\}\);?""",
     "",
     index_html,
     flags=re.IGNORECASE,
