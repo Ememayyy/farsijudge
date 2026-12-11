@@ -48,20 +48,26 @@ elif new_cache_name not in sw:
     raise SystemExit("Service worker cache version anchor not found.")
 sw_path.write_text(sw, encoding="utf-8")
 
-# Keep a single versioned root-scope registration and explicitly request an update.
+# Replace every old registration block with one versioned root-scope worker.
 index_path = root / "index.html"
 index_html = index_path.read_text(encoding="utf-8")
-legacy_registration = "navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});"
-index_html = index_html.replace(legacy_registration, "", 1)
-old_registration = """navigator.serviceWorker.register('/sw.js', { scope: '/' })
-      .catch"""
-new_registration = """navigator.serviceWorker.register('/sw.js?v=20261211a', { scope: '/', updateViaCache: 'none' })
+script_blocks = list(re.finditer(r"<script\\b[^>]*>[\\s\\S]*?</script\\s*>", index_html, flags=re.IGNORECASE))
+for match in reversed(script_blocks):
+    if "navigator.serviceWorker.register" in match.group(0):
+        index_html = index_html[:match.start()] + index_html[match.end():]
+
+registration_script = """<script id="code-axe-service-worker-registration-v3">
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js?v=20261211a', { scope: '/', updateViaCache: 'none' })
       .then(registration => registration.update().catch(() => {}))
-      .catch"""
-if old_registration in index_html:
-    index_html = index_html.replace(old_registration, new_registration, 1)
-elif new_registration not in index_html:
-    raise SystemExit("Versioned service worker registration anchor not found.")
+      .catch(() => {});
+  }, { once: true });
+}
+</script>"""
+if re.search(r"</body\\s*>", index_html, flags=re.IGNORECASE) is None:
+    raise SystemExit("HTML body closing tag not found for service worker registration.")
+index_html = re.sub(r"</body\\s*>", lambda _: registration_script + "</body>", index_html, count=1, flags=re.IGNORECASE)
 index_path.write_text(index_html, encoding="utf-8")
 
 app = app_path.read_text(encoding="utf-8")
