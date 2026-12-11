@@ -199,7 +199,7 @@ if APP.is_file():
     full_redesign_css = (ROOT / "src" / "style.css").read_text(encoding="utf-8")
     vite_config = (ROOT / "vite.config.ts").read_text(encoding="utf-8")
     service_worker = (ROOT / "public" / "sw.js").read_text(encoding="utf-8")
-    for worker_contract in ("code-axe-shell-v2", "cacheAppShell", "CORE_ASSETS", "request.mode", "request.destination", "cache.match(SHELL_URL)"):
+    for worker_contract in ("code-axe-shell-v2", "cacheAppShell", "CORE_ASSETS", "request.mode", "request.destination", "cache.match(SHELL_URL)", "response.status === 404", "fetch(SHELL_URL, { cache: 'no-store' })"):
         check(worker_contract in service_worker, f"Offline PWA cache contract is missing: {worker_contract}.")
     for chunk_contract in ("vendor-react", "vendor-supabase", "vendor-icons", "manualChunks"):
         check(chunk_contract in vite_config, f"Production dependency chunking is missing: {chunk_contract}.")
