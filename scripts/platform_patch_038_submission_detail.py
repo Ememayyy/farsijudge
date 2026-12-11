@@ -38,6 +38,32 @@ if old_sw in sw:
 elif "if (response.status === 404)" not in sw:
     raise SystemExit("Service worker navigation response anchor not found.")
 
+# Force existing clients to install this worker revision instead of continuing
+# with a previously active/cached worker script.
+old_cache_name = "const CACHE_NAME = 'code-axe-shell-v2';"
+new_cache_name = "const CACHE_NAME = 'code-axe-shell-v3';"
+if old_cache_name in sw:
+    sw = sw.replace(old_cache_name, new_cache_name, 1)
+elif new_cache_name not in sw:
+    raise SystemExit("Service worker cache version anchor not found.")
+sw_path.write_text(sw, encoding="utf-8")
+
+# Keep a single versioned root-scope registration and explicitly request an update.
+index_path = root / "index.html"
+index_html = index_path.read_text(encoding="utf-8")
+legacy_registration = "navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});"
+index_html = index_html.replace(legacy_registration, "", 1)
+old_registration = """navigator.serviceWorker.register('/sw.js', { scope: '/' })
+      .catch"""
+new_registration = """navigator.serviceWorker.register('/sw.js?v=20261211a', { scope: '/', updateViaCache: 'none' })
+      .then(registration => registration.update().catch(() => {}))
+      .catch"""
+if old_registration in index_html:
+    index_html = index_html.replace(old_registration, new_registration, 1)
+elif new_registration not in index_html:
+    raise SystemExit("Versioned service worker registration anchor not found.")
+index_path.write_text(index_html, encoding="utf-8")
+
 app = app_path.read_text(encoding="utf-8")
 marker = "/* CODE AXE PRIVATE SUBMISSION CODE VIEWER V1 */"
 components = r'''
