@@ -65,9 +65,11 @@ if ('serviceWorker' in navigator) {
   }, { once: true });
 }
 </script>"""
-if re.search(r"</body\\s*>", index_html, flags=re.IGNORECASE) is None:
-    raise SystemExit("HTML body closing tag not found for service worker registration.")
-index_html = re.sub(r"</body\\s*>", lambda _: registration_script + "</body>", index_html, count=1, flags=re.IGNORECASE)
+closing_tag = re.search(r"</body\\s*>|</html\\s*>", index_html, flags=re.IGNORECASE)
+if closing_tag:
+    index_html = index_html[:closing_tag.start()] + registration_script + "\\n" + index_html[closing_tag.start():]
+else:
+    index_html = index_html.rstrip() + "\\n" + registration_script + "\\n"
 index_path.write_text(index_html, encoding="utf-8")
 
 app = app_path.read_text(encoding="utf-8")
