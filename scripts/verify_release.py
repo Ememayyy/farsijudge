@@ -1007,6 +1007,21 @@ if contest_workspace_migration.is_file():
     ):
         check(required in workspace_sql, f"Migration 034 is missing a contest workspace privacy/history contract: {required}.")
 
+# Migration 035 removes the ambiguous PL/pgSQL OUT variable from the grading upsert.
+grading_fix_migration = MIGRATIONS / "035_fix_problem_submission_grading.sql"
+check(grading_fix_migration.is_file(), "Migration 035 manual grading ambiguity fix is missing.")
+if grading_fix_migration.is_file():
+    grading_fix_sql = re.sub(r"\\s+", " ", grading_fix_migration.read_text(encoding="utf-8")).lower()
+    for required in (
+        "create or replace function public.grade_problem_submission(",
+        "update public.problem_manual_grades as mg",
+        "where mg.submission_id = v_submission.id",
+        "grant execute on function public.grade_problem_submission(uuid, numeric, text, boolean) to authenticated",
+    ):
+        check(required in grading_fix_sql, f"Migration 035 is missing a grading fix contract: {required}.")
+    check("on conflict (submission_id)" not in grading_fix_sql,
+          "Migration 035 still contains an ambiguous submission_id conflict target.")
+
 try:
     from pglast import parse_sql
 except ImportError:
