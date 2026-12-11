@@ -164,6 +164,15 @@ if old_review in app:
 elif new_review not in app:
     raise SystemExit("Manual-review file preview anchor not found.")
 
+
+# get_problem_submission_file returns file_name (not storage_file_name).
+old_file_meta = "createSignedUrl(row.storage_path,120,{download:row.storage_file_name || true});if(alive && !signed.error && signed.data)setPrivateFile({url:signed.data.signedUrl,name:row.storage_file_name || 'submission',size:row.byte_size ?? null})"
+new_file_meta = "createSignedUrl(row.storage_path,120,{download:row.file_name || true});if(alive && !signed.error && signed.data)setPrivateFile({url:signed.data.signedUrl,name:row.file_name || 'submission',size:row.byte_size ?? null})"
+if old_file_meta in app:
+    app = app.replace(old_file_meta, new_file_meta, 1)
+elif new_file_meta not in app:
+    raise SystemExit("Private submission file-name response contract was not found.")
+
 app_path.write_text(app, encoding="utf-8")
 
 css = css_path.read_text(encoding="utf-8")
@@ -185,7 +194,7 @@ css_rules = r"""
 .fj-code-token-string{color:#b4d99a}
 .fj-code-token-comment{color:#80919f;font-style:italic}
 .fj-code-token-number{color:#e6bb86}
-.fj-code-token-preprocessor{color:#d8a8e8}
+.fj-code-token-preprocessor{color:#a7d6cf}
 .fj-code-token-identifier{color:#dce7ef}
 .fj-submission-code-message{padding:10px 12px;border:1px solid var(--line);border-radius:9px;color:var(--muted);font-size:11px}
 .fj-submission-code-message.error{color:var(--danger,#d65b5b)}
@@ -196,18 +205,20 @@ if css_marker not in css:
     css = css.rstrip() + "\n" + css_rules
 css_path.write_text(css, encoding="utf-8")
 
-# Print the precise SQL implementation in the CI log so the ambiguous identifier
-# can be fixed in an additive migration, without guessing at its current schema.
-if migration_path.is_file():
-    sql = migration_path.read_text(encoding="utf-8")
-    start = sql.lower().find("create or replace function public.grade_problem_submission")
-    print("\n--- PATCH 038 GRADING SQL PROBE ---")
-    if start >= 0:
-        end = sql.find("$$;", start)
-        print(sql[start:end + 3] if end >= 0 else sql[start:start + 20000])
-    else:
-        print("grade_problem_submission function not found in migration 028.")
-else:
-    print(f"Migration source not found at {migration_path}")
+# Confirm the additive grading correction is included in this generated release.
+grading_migration = root / "supabase" / "migrations" / "035_fix_problem_submission_grading.sql"
+if not grading_migration.is_file():
+    raise SystemExit("Migration 035 manual grading fix is missing from the generated release.")
+grading_sql = grading_migration.read_text(encoding="utf-8").lower()
+for required in (
+    "create or replace function public.grade_problem_submission(",
+    "update public.problem_manual_grades as mg",
+    "where mg.submission_id = v_submission.id",
+    "grant execute on function public.grade_problem_submission(uuid, numeric, text, boolean) to authenticated",
+):
+    if required not in grading_sql:
+        raise SystemExit(f"Migration 035 is missing required grading fix: {required}")
+if "on conflict (submission_id)" in grading_sql:
+    raise SystemExit("Migration 035 still contains the ambiguous submission_id conflict target.")
 
 print("Code Axe submission detail, private code preview and SPA navigation fixes applied.")
