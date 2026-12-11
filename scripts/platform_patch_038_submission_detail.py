@@ -59,7 +59,7 @@ index_html = re.sub(
     index_html,
     flags=re.IGNORECASE,
 )
-script_blocks = list(re.finditer(r"<script\\b[^>]*>[\\s\\S]*?</script\\s*>", index_html, flags=re.IGNORECASE))
+script_blocks = list(re.finditer(r"<script\b[^>]*>[\s\S]*?</script\s*>", index_html, flags=re.IGNORECASE))
 for match in reversed(script_blocks):
     if "navigator.serviceWorker.register" in match.group(0):
         index_html = index_html[:match.start()] + index_html[match.end():]
@@ -73,11 +73,11 @@ if ('serviceWorker' in navigator) {
   }, { once: true });
 }
 </script>"""
-closing_tag = re.search(r"</body\\s*>|</html\\s*>", index_html, flags=re.IGNORECASE)
+closing_tag = re.search(r"</body\s*>|</html\s*>", index_html, flags=re.IGNORECASE)
 if closing_tag:
-    index_html = index_html[:closing_tag.start()] + registration_script + "\\n" + index_html[closing_tag.start():]
+    index_html = index_html[:closing_tag.start()] + registration_script + "\n" + index_html[closing_tag.start():]
 else:
-    index_html = index_html.rstrip() + "\\n" + registration_script + "\\n"
+    index_html = index_html.rstrip() + "\n" + registration_script + "\n"
 index_path.write_text(index_html, encoding="utf-8")
 
 app = app_path.read_text(encoding="utf-8")
