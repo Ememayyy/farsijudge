@@ -199,7 +199,16 @@ if APP.is_file():
     full_redesign_css = (ROOT / "src" / "style.css").read_text(encoding="utf-8")
     vite_config = (ROOT / "vite.config.ts").read_text(encoding="utf-8")
     service_worker = (ROOT / "public" / "sw.js").read_text(encoding="utf-8")
-    for worker_contract in ("code-axe-shell-v2", "cacheAppShell", "CORE_ASSETS", "request.mode", "request.destination", "cache.match(SHELL_URL)", "response.status === 404", "fetch(SHELL_URL, { cache: 'no-store' })"):
+    for worker_contract in ("code-axe-shell-v3", "cacheAppShell", "CORE_ASSETS", "request.mode", "request.destination", "cache.match(SHELL_URL)", "response.status === 404", "fetch(SHELL_URL, { cache: 'no-store' })"):
+
+index_html_path = ROOT / "index.html"
+check(index_html_path.is_file(), "Application HTML template is missing.")
+if index_html_path.is_file():
+    index_html = index_html_path.read_text(encoding="utf-8")
+    check("/sw.js?v=20261211a" in index_html, "The service worker registration is not versioned.")
+    check("updateViaCache: 'none'" in index_html, "The service worker registration can reuse a stale script cache.")
+    check("registration.update()" in index_html, "The application does not explicitly request a service worker update.")
+    check("register('./sw.js'" not in index_html, "A duplicate legacy service worker registration remains.")
         check(worker_contract in service_worker, f"Offline PWA cache contract is missing: {worker_contract}.")
     for chunk_contract in ("vendor-react", "vendor-supabase", "vendor-icons", "manualChunks"):
         check(chunk_contract in vite_config, f"Production dependency chunking is missing: {chunk_contract}.")
