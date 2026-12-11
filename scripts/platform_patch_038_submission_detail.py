@@ -15,7 +15,7 @@ sw = sw_path.read_text(encoding="utf-8")
 old_sw = """        const response = await fetch(request);
         if (response.ok && response.type === 'basic') await cache.put(SHELL_URL, response.clone());
         return response;"""
-new_sw = """        # Client-side routes must always receive the app shell, not a GitHub Pages 404.
+new_sw = """        // Client-side routes must always receive the app shell, not a GitHub Pages 404.
         const cached = await cache.match(SHELL_URL);
         if (cached) return cached;
         try {
