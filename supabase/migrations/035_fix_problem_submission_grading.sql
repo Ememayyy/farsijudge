@@ -72,7 +72,7 @@ begin
   end;
   v_status := case when coalesce(p_is_final, true) then 'finished' else 'needs_review' end;
 
-  -- Avoid ON CONFLICT (submission_id): submission_id is also a PL/pgSQL
+  -- Avoid an unqualified unique-conflict target: submission_id is also a PL/pgSQL
   -- OUT variable from RETURNS TABLE and PostgreSQL considers it ambiguous.
   -- The locked problem_submissions row prevents concurrent grade upserts
   -- for this same submission.
