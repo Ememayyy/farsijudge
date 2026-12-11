@@ -94,7 +94,7 @@ for asset_url in dict.fromkeys(assets):
     if re.search(r'(?:window\.)?location(?:\.href)?\s*(?:=|\.replace\s*\(|\.assign\s*\()[^;]{0,240}code-axe\.ir', asset_text, flags=re.I):
         raise SystemExit(f"Published asset contains a browser redirect to code-axe.ir: {asset_url}")
 
-for route in ("home", "contests", "contests/1"):
+for route in ("home", "contests", "contests/1", "status", "submissions"):
     route_url = urljoin(base_url, route)
     route_status, route_html, location = 0, b"", None
     route_source = ""
