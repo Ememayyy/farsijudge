@@ -174,6 +174,23 @@ with sync_playwright() as p:
         }""")
         if not offline_result.get("controlled") or not offline_result.get("activeRegistration"):
             failures.append("PWA offline check: the page is not controlled by an active Code Axe service worker.")
+
+        # Exercise the active Service Worker against GitHub Pages deep links.
+        # The web server's 404.html is a valid SPA shell, but SW should return
+        # the cached/root app shell with HTTP 200 after receiving that 404.
+        if offline_result.get("controlled") and offline_result.get("activeRegistration"):
+            for route in ("status", "submissions"):
+                try:
+                    route_response = offline_page.goto(urljoin(base_url, route), wait_until="domcontentloaded", timeout=20000)
+                    offline_page.wait_for_function(
+                        "() => { const root = document.querySelector('#root') || document.querySelector('#app'); return !!root && root.childElementCount > 0 && (root.innerText || '').trim().length > 0; }",
+                        timeout=15000,
+                    )
+                    offline_result[f"online_{route}_navigation_status"] = route_response.status if route_response else None
+                    if not route_response or route_response.status != 200:
+                        failures.append(f"Service Worker deep-link check: online /{route} navigation did not return HTTP 200.")
+                except Exception as exc:
+                    failures.append(f"Service Worker deep-link check: /{route} navigation failed: {exc}")
         for field in ("appShellCached", "javascriptCached", "stylesheetCached"):
             if not offline_result.get(field):
                 failures.append(f"PWA offline check: required app-shell cache item is missing ({field}).")
